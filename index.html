@@ -157,7 +157,6 @@
             </button>
           </div>
 
-          <!-- AI Scan & Clean PDF Controls -->
           <div class="bg-white rounded-3xl p-4 border border-indigo-200 shadow-sm space-y-3">
             <div class="flex items-center justify-between gap-2">
               <div>
@@ -181,7 +180,6 @@
             </button>
           </div>
 
-          <!-- Progress -->
           <div id="progressWrap" class="hidden bg-white rounded-2xl p-3 border border-slate-200 space-y-1.5">
             <div class="flex justify-between text-xs font-medium text-slate-600">
               <span id="progressLabel">Processing...</span>
@@ -192,7 +190,6 @@
             </div>
           </div>
 
-          <!-- Preview -->
           <div class="bg-white rounded-3xl p-4 border border-slate-200 shadow-sm">
             <div class="flex items-center justify-between mb-2">
               <span class="text-xs font-bold uppercase text-slate-400">Clean PDF Preview</span>
@@ -204,19 +201,18 @@
             <p id="metaFileName" class="text-xs font-semibold text-slate-700 mt-2 truncate hidden"></p>
           </div>
 
-          <!-- Print Options -->
           <div class="bg-white rounded-3xl p-4 border border-slate-200 shadow-sm space-y-3">
             <div class="grid grid-cols-2 gap-2">
-              <button type="button" onclick="setOption('color','BW')" id="opt-color-BW" class="touch-btn rounded-2xl border-2 border-indigo-600 bg-indigo-50 text-indigo-700 font-bold text-xs">B&amp;W (₹2/pg)</button>
-              <button type="button" onclick="setOption('color','COLOR')" id="opt-color-COLOR" class="touch-btn rounded-2xl border border-slate-200 font-bold text-xs">Colour (₹10/pg)</button>
+              <button type="button" onclick="setOption('color','BW')" id="opt-color-BW" class="touch-btn rounded-2xl border-2 border-indigo-600 bg-indigo-50 text-indigo-700 font-bold text-xs">B&amp;W (₹<span id="lblBwRate">2</span>/pg)</button>
+              <button type="button" onclick="setOption('color','COLOR')" id="opt-color-COLOR" class="touch-btn rounded-2xl border border-slate-200 font-bold text-xs">Colour (₹<span id="lblColorRate">10</span>/pg)</button>
             </div>
             <div class="grid grid-cols-2 gap-2">
               <button type="button" onclick="setOption('paper','A4')" id="opt-paper-A4" class="touch-btn rounded-2xl border-2 border-indigo-600 bg-indigo-50 text-indigo-700 font-bold text-xs">A4</button>
-              <button type="button" onclick="setOption('paper','LEGAL')" id="opt-paper-LEGAL" class="touch-btn rounded-2xl border border-slate-200 font-bold text-xs">Legal (+₹1)</button>
+              <button type="button" onclick="setOption('paper','LEGAL')" id="opt-paper-LEGAL" class="touch-btn rounded-2xl border border-slate-200 font-bold text-xs">Legal (+₹<span id="lblLegalExtra">1</span>)</button>
             </div>
             <div class="grid grid-cols-2 gap-2">
               <button type="button" onclick="setOption('sides','SINGLE')" id="opt-sides-SINGLE" class="touch-btn rounded-2xl border-2 border-indigo-600 bg-indigo-50 text-indigo-700 font-bold text-xs">Single-Sided</button>
-              <button type="button" onclick="setOption('sides','DOUBLE')" id="opt-sides-DOUBLE" class="touch-btn rounded-2xl border border-slate-200 font-bold text-xs">Double (-10%)</button>
+              <button type="button" onclick="setOption('sides','DOUBLE')" id="opt-sides-DOUBLE" class="touch-btn rounded-2xl border border-slate-200 font-bold text-xs">Double (-<span id="lblDoubleDisc">10</span>%)</button>
             </div>
             <div class="grid grid-cols-2 gap-2.5 pt-1">
               <div>
@@ -230,7 +226,6 @@
             </div>
           </div>
 
-          <!-- Job Receipt QR -->
           <div id="jobReceiptCard" class="hidden bg-white rounded-3xl border-2 border-indigo-200 p-5 shadow-sm text-center space-y-2.5">
             <span class="inline-block px-3 py-1 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800">PAYMENT_PENDING</span>
             <h3 class="text-base font-bold">Print Job Created</h3>
@@ -240,13 +235,12 @@
           </div>
         </div>
 
-        <!-- Sticky Bottom Bar -->
         <div class="sticky bottom-0 bg-slate-900 text-white px-4 py-3 flex items-center justify-between gap-3 border-t border-slate-800 no-print">
           <div>
             <div class="text-[11px] text-slate-400"><span id="summaryPages">0</span> pages • Clean PDF</div>
             <div class="text-xl font-extrabold">₹<span id="totalPrice">0</span></div>
           </div>
-          <button onclick="submitPrintJob()" id="submitJobBtn" class="touch-btn px-5 rounded-2xl bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-extrabold text-sm">
+          <button onclick="submitPrintJob()" id="submitJobBtn" disabled class="touch-btn px-5 rounded-2xl bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-extrabold text-sm opacity-50">
             Submit Job
           </button>
         </div>
@@ -266,27 +260,58 @@
         </button>
       </div>
 
-      <div class="grid grid-cols-2 lg:grid-cols-5 gap-4">
+      <div class="grid grid-cols-2 lg:grid-cols-6 gap-4">
         <div class="bg-white p-4 rounded-2xl border border-slate-200"><p class="text-xs text-slate-500">Total Jobs</p><p id="kpiTotal" class="text-2xl font-bold mt-1">0</p></div>
         <div class="bg-white p-4 rounded-2xl border border-amber-200 bg-amber-50/40"><p class="text-xs text-amber-700">Pending Payment</p><p id="kpiPending" class="text-2xl font-bold text-amber-700 mt-1">0</p></div>
         <div class="bg-white p-4 rounded-2xl border border-blue-200 bg-blue-50/40"><p class="text-xs text-blue-700">Approved</p><p id="kpiApproved" class="text-2xl font-bold text-blue-700 mt-1">0</p></div>
         <div class="bg-white p-4 rounded-2xl border border-indigo-200 bg-indigo-50/40"><p class="text-xs text-indigo-700">Printing</p><p id="kpiPrinting" class="text-2xl font-bold text-indigo-700 mt-1">0</p></div>
         <div class="bg-white p-4 rounded-2xl border border-emerald-200 bg-emerald-50/40"><p class="text-xs text-emerald-700">Completed</p><p id="kpiCompleted" class="text-2xl font-bold text-emerald-700 mt-1">0</p></div>
+        <div class="bg-white p-4 rounded-2xl border border-rose-200 bg-rose-50/40"><p class="text-xs text-rose-700">Disapproved</p><p id="kpiDisapproved" class="text-2xl font-bold text-rose-700 mt-1">0</p></div>
       </div>
 
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        <div class="lg:col-span-4 bg-white rounded-3xl border border-slate-200 p-6 shadow-sm text-center space-y-4">
-          <h3 class="font-bold text-base">Counter Entry QR Sticker</h3>
-          <p class="text-xs text-slate-500">Customers scan to open your mobile print app directly.</p>
-          <div id="counterQrBox" class="flex justify-center py-2"></div>
-          <p id="counterQrUrl" class="text-[11px] font-mono bg-slate-100 p-2 rounded-xl break-all text-slate-600"></p>
-          <div class="grid grid-cols-2 gap-2 no-print">
-            <button onclick="downloadCounterQr()" class="touch-btn rounded-2xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold">Download PNG</button>
-            <button onclick="window.print()" class="touch-btn rounded-2xl border border-slate-300 hover:bg-slate-50 text-sm font-semibold">Print Sticker</button>
+        <div class="lg:col-span-4 space-y-5">
+          <div class="bg-white rounded-3xl border border-slate-200 p-6 shadow-sm text-center space-y-4">
+            <h3 class="font-bold text-base">Counter Entry QR Sticker</h3>
+            <p class="text-xs text-slate-500">Customers scan to open your mobile print app directly.</p>
+            <div id="counterQrBox" class="flex justify-center py-2"></div>
+            <p id="counterQrUrl" class="text-[11px] font-mono bg-slate-100 p-2 rounded-xl break-all text-slate-600"></p>
+            <div class="grid grid-cols-2 gap-2 no-print">
+              <button onclick="downloadCounterQr()" class="touch-btn rounded-2xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold">Download PNG</button>
+              <button onclick="window.print()" class="touch-btn rounded-2xl border border-slate-300 hover:bg-slate-50 text-sm font-semibold">Print Sticker</button>
+            </div>
+            <button onclick="openPaymentModal()" class="w-full touch-btn rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold no-print">
+              Submit UPI UTR (Upgrade Plan)
+            </button>
           </div>
-          <button onclick="openPaymentModal()" class="w-full touch-btn rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold no-print">
-            Submit UPI UTR (Upgrade Plan)
-          </button>
+
+          <form onsubmit="savePricingSettings(event)" class="bg-white rounded-3xl border border-slate-200 p-6 shadow-sm space-y-4 no-print">
+            <div>
+              <h3 class="font-bold text-base">Print Price Fixing</h3>
+              <p class="text-xs text-slate-500">Set per-page rates for your shop's customer app.</p>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">B&amp;W A4 (₹/pg)</label>
+                <input type="number" step="0.5" min="0" id="cfgBwRate" required value="2" class="w-full px-3 py-2.5 rounded-2xl border border-slate-300 font-semibold text-sm" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Colour A4 (₹/pg)</label>
+                <input type="number" step="0.5" min="0" id="cfgColorRate" required value="10" class="w-full px-3 py-2.5 rounded-2xl border border-slate-300 font-semibold text-sm" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Legal Extra (₹)</label>
+                <input type="number" step="0.5" min="0" id="cfgLegalExtra" required value="1" class="w-full px-3 py-2.5 rounded-2xl border border-slate-300 font-semibold text-sm" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Double Off (%)</label>
+                <input type="number" step="1" min="0" max="90" id="cfgDoubleDisc" required value="10" class="w-full px-3 py-2.5 rounded-2xl border border-slate-300 font-semibold text-sm" />
+              </div>
+            </div>
+            <button type="submit" id="savePricingBtn" class="w-full touch-btn rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold">
+              Save Rates
+            </button>
+          </form>
         </div>
 
         <div class="lg:col-span-8 bg-white rounded-3xl border border-slate-200 p-6 shadow-sm space-y-4">
@@ -297,6 +322,7 @@
               <button onclick="setFilter('APPROVED')" data-filter="APPROVED" class="filter-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700">Approved</button>
               <button onclick="setFilter('PRINTING')" data-filter="PRINTING" class="filter-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700">Printing</button>
               <button onclick="setFilter('COMPLETED')" data-filter="COMPLETED" class="filter-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700">Completed</button>
+              <button onclick="setFilter('DISAPPROVED')" data-filter="DISAPPROVED" class="filter-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700">Disapproved</button>
             </div>
             <div class="flex gap-2">
               <input type="text" id="searchJobs" oninput="renderJobsTable()" placeholder="Search Job ID / File..." class="px-3 py-1.5 rounded-xl border border-slate-300 text-sm" />
@@ -355,7 +381,14 @@
     const API_URL = "https://script.google.com/macros/s/AKfycbx4Ys2dDe5VyH4KomC4DBBFw3JXfsd2TzZE84G_zyO7tDG4w60wfhbxEsNsXNbclG9ODQ/exec";
     pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
 
+    const PRINTER_OPTIONS = [
+      "HP LaserJet BW (Counter 1)",
+      "Epson EcoTank Colour (Counter 2)",
+      "Canon Legal Tray (Tray 3)"
+    ];
+
     let currentShop = JSON.parse(localStorage.getItem("soumya_kiosk_shop") || "null");
+    let pricing = { bw_rate: 2, color_rate: 10, legal_extra: 1, double_discount_pct: 10 };
     let jobsCache = [];
     let currentFilter = "ALL";
     let printOpts = { color: "BW", paper: "A4", sides: "SINGLE" };
@@ -371,6 +404,99 @@
         body: JSON.stringify(payload)
       });
       return await res.json();
+    }
+
+    function syncSubmitButtonState() {
+      const isLocked = currentShop
+        ? (currentShop.plan_status === "TRIAL" && Number(currentShop.jobs_used) >= Number(currentShop.job_limit)) || currentShop.plan_status === "EXPIRED"
+        : false;
+      const btn = document.getElementById("submitJobBtn");
+      const canSubmit = !isLocked && docState.valid;
+      btn.disabled = !canSubmit;
+      btn.classList.toggle("opacity-50", !canSubmit);
+    }
+
+    function resetCustomerFormAfterSubmit() {
+      rawPageCanvases = [];
+      cleanPageDataUrls = [];
+      docState = { fileName: "", pages: 0, valid: false };
+
+      document.getElementById("custName").value = "";
+      document.getElementById("galleryInput").value = "";
+      document.getElementById("fileInput").value = "";
+      document.getElementById("copiesInput").value = "1";
+      document.getElementById("pageRangeInput").value = "ALL";
+
+      document.getElementById("progressWrap").classList.add("hidden");
+      document.getElementById("progressBar").style.width = "0%";
+      document.getElementById("progressPercent").textContent = "0%";
+      document.getElementById("metaFileName").classList.add("hidden");
+      document.getElementById("metaFileName").textContent = "";
+      document.getElementById("metaPages").textContent = "";
+      document.getElementById("downloadPdfBtn").disabled = true;
+      document.getElementById("previewContainer").innerHTML = "Upload a dark or blurry photo/PDF to auto-clean.";
+
+      recalcPrice();
+      syncSubmitButtonState();
+    }
+
+    function applyPricingToUI() {
+      document.getElementById("lblBwRate").textContent = pricing.bw_rate;
+      document.getElementById("lblColorRate").textContent = pricing.color_rate;
+      document.getElementById("lblLegalExtra").textContent = pricing.legal_extra;
+      document.getElementById("lblDoubleDisc").textContent = pricing.double_discount_pct;
+
+      document.getElementById("cfgBwRate").value = pricing.bw_rate;
+      document.getElementById("cfgColorRate").value = pricing.color_rate;
+      document.getElementById("cfgLegalExtra").value = pricing.legal_extra;
+      document.getElementById("cfgDoubleDisc").value = pricing.double_discount_pct;
+      recalcPrice();
+    }
+
+    async function loadPricingForShop(shopId) {
+      const cleanId = String(shopId || "").trim().toUpperCase();
+      if (!cleanId) return;
+      const cached = localStorage.getItem(`soumya_pricing_${cleanId}`);
+      if (cached) {
+        pricing = { ...pricing, ...JSON.parse(cached) };
+        applyPricingToUI();
+      }
+      try {
+        const res = await callBackend({ action: "GET_PRICING", shop_id: cleanId });
+        if (res.success && res.pricing) {
+          pricing = { ...pricing, ...res.pricing };
+          localStorage.setItem(`soumya_pricing_${cleanId}`, JSON.stringify(pricing));
+          applyPricingToUI();
+        }
+      } catch (_) {}
+    }
+
+    async function savePricingSettings(e) {
+      e.preventDefault();
+      if (!currentShop) return;
+      const btn = document.getElementById("savePricingBtn");
+      btn.disabled = true; btn.textContent = "Saving...";
+      const nextPricing = {
+        bw_rate: Math.max(0, Number(document.getElementById("cfgBwRate").value) || 0),
+        color_rate: Math.max(0, Number(document.getElementById("cfgColorRate").value) || 0),
+        legal_extra: Math.max(0, Number(document.getElementById("cfgLegalExtra").value) || 0),
+        double_discount_pct: Math.min(90, Math.max(0, Number(document.getElementById("cfgDoubleDisc").value) || 0))
+      };
+      try {
+        const res = await callBackend({ action: "SAVE_PRICING", shop_id: currentShop.shop_id, ...nextPricing });
+        pricing = nextPricing;
+        localStorage.setItem(`soumya_pricing_${currentShop.shop_id}`, JSON.stringify(pricing));
+        applyPricingToUI();
+        if (res.success) showAlert("Print rates saved to backend.", "success");
+        else showAlert("Rates saved locally.", "info");
+      } catch (err) {
+        pricing = nextPricing;
+        localStorage.setItem(`soumya_pricing_${currentShop.shop_id}`, JSON.stringify(pricing));
+        applyPricingToUI();
+        showAlert("Saved locally; backend error: " + err.message, "error");
+      } finally {
+        btn.disabled = false; btn.textContent = "Save Rates";
+      }
     }
 
     function showAlert(msg, type = "info") {
@@ -403,7 +529,7 @@
         }
       });
       if (tab === "admin" && currentShop) {
-        renderAdminHeader(); renderCounterQr(); loadJobs();
+        renderAdminHeader(); renderCounterQr(); loadPricingForShop(currentShop.shop_id); loadJobs();
       }
     }
 
@@ -431,6 +557,7 @@
       if (!currentShop) {
         badge.classList.add("hidden"); logoutBtn.classList.add("hidden"); adminTab.classList.add("hidden");
         authTab.classList.remove("hidden"); lockBanner.classList.add("hidden");
+        syncSubmitButtonState();
         return;
       }
 
@@ -444,8 +571,7 @@
 
       const isLocked = (currentShop.plan_status === "TRIAL" && Number(currentShop.jobs_used) >= Number(currentShop.job_limit)) || currentShop.plan_status === "EXPIRED";
       lockBanner.classList.toggle("hidden", !isLocked);
-      document.getElementById("submitJobBtn").disabled = isLocked;
-      document.getElementById("submitJobBtn").classList.toggle("opacity-50", isLocked);
+      syncSubmitButtonState();
       localStorage.setItem("soumya_kiosk_shop", JSON.stringify(currentShop));
     }
 
@@ -497,17 +623,19 @@
     function openCustomerPortalForShop() {
       if (!currentShop) return;
       document.getElementById("custShopId").value = currentShop.shop_id;
+      loadPricingForShop(currentShop.shop_id);
       switchTab("customer");
     }
 
     function syncCustomerShop(shopId) {
       const clean = (shopId || "").trim().toUpperCase();
       document.getElementById("custShopId").value = clean;
+      loadPricingForShop(clean);
       if (currentShop && currentShop.shop_id === clean) return;
       callBackend({ action: "GET_SHOP_INFO", shop_id: clean }).then(res => {
         if (res.success && res.shop) {
           document.getElementById("lockBanner").classList.toggle("hidden", !res.shop.is_locked);
-          document.getElementById("submitJobBtn").disabled = res.shop.is_locked;
+          document.getElementById("submitJobBtn").disabled = res.shop.is_locked || !docState.valid;
         }
       }).catch(() => {});
     }
@@ -556,10 +684,10 @@
     function recalcPrice() {
       const copies = Math.max(1, Number(document.getElementById("copiesInput").value) || 1);
       const effectivePages = docState.pages ? parsePageRange(document.getElementById("pageRangeInput").value, docState.pages) : 0;
-      let rate = printOpts.color === "COLOR" ? 10 : 2;
-      if (printOpts.paper === "LEGAL") rate += 1;
+      let rate = printOpts.color === "COLOR" ? pricing.color_rate : pricing.bw_rate;
+      if (printOpts.paper === "LEGAL") rate += pricing.legal_extra;
       let subtotal = effectivePages * rate * copies;
-      if (printOpts.sides === "DOUBLE") subtotal = Math.ceil(subtotal * 0.9);
+      if (printOpts.sides === "DOUBLE") subtotal = Math.ceil(subtotal * (1 - pricing.double_discount_pct / 100));
       document.getElementById("summaryPages").textContent = effectivePages;
       document.getElementById("totalPrice").textContent = subtotal;
     }
@@ -577,17 +705,12 @@
         return out;
       }
 
-      if (mode === "SHARP_BW") {
-        ctx.filter = "grayscale(100%) contrast(185%) brightness(122%)";
-      } else if (mode === "BRIGHT_COLOR") {
-        ctx.filter = "contrast(140%) brightness(118%) saturate(125%)";
-      } else {
-        ctx.filter = "contrast(160%) brightness(120%) saturate(105%)";
-      }
+      if (mode === "SHARP_BW") ctx.filter = "grayscale(100%) contrast(185%) brightness(122%)";
+      else if (mode === "BRIGHT_COLOR") ctx.filter = "contrast(140%) brightness(118%) saturate(125%)";
+      else ctx.filter = "contrast(160%) brightness(120%) saturate(105%)";
       ctx.drawImage(srcCanvas, 0, 0, out.width, out.height);
       ctx.filter = "none";
 
-      // Adaptive shadow lift for dark/blurry scans
       const imgData = ctx.getImageData(0, 0, out.width, out.height);
       const d = imgData.data;
       for (let i = 0; i < d.length; i += 4) {
@@ -614,7 +737,6 @@
         const cleanCanvas = enhanceCanvas_(rawCanvas, enabled, scanMode);
         const dataUrl = cleanCanvas.toDataURL("image/jpeg", 0.9);
         cleanPageDataUrls.push({ dataUrl, width: cleanCanvas.width, height: cleanCanvas.height });
-
         if (idx === 0) {
           const img = document.createElement("img");
           img.src = dataUrl;
@@ -622,7 +744,6 @@
           preview.appendChild(img);
         }
       });
-
       document.getElementById("downloadPdfBtn").disabled = cleanPageDataUrls.length === 0;
     }
 
@@ -631,17 +752,13 @@
       const { jsPDF } = window.jspdf;
       const isLegal = printOpts.paper === "LEGAL";
       const pdf = new jsPDF({ unit: "pt", format: isLegal ? "legal" : "a4" });
-
       cleanPageDataUrls.forEach((p, i) => {
         if (i > 0) pdf.addPage(isLegal ? "legal" : "a4");
         const pw = pdf.internal.pageSize.getWidth();
         const ph = pdf.internal.pageSize.getHeight();
         const ratio = Math.min(pw / p.width, ph / p.height);
-        const w = p.width * ratio;
-        const h = p.height * ratio;
-        pdf.addImage(p.dataUrl, "JPEG", (pw - w) / 2, (ph - h) / 2, w, h);
+        pdf.addImage(p.dataUrl, "JPEG", (pw - p.width * ratio) / 2, (ph - p.height * ratio) / 2, p.width * ratio, p.height * ratio);
       });
-
       const base = (docState.fileName || "document").replace(/\.[^.]+$/, "");
       pdf.save(`${base}-CLEAN.pdf`);
     }
@@ -686,7 +803,7 @@
         rawPageCanvases.push(c);
         docState.pages = 1;
       } else {
-        document.getElementById("previewContainer").innerHTML = `<div class="p-3"><p class="font-bold text-slate-700">${file.name}</p><p class="text-[11px] mt-1">DOCX ready (PDF conversion works best on PDF/JPG/PNG)</p></div>`;
+        document.getElementById("previewContainer").innerHTML = `<div class="p-3"><p class="font-bold text-slate-700">${file.name}</p><p class="text-[11px] mt-1">DOCX ready</p></div>`;
         docState.fileName = file.name;
       }
 
@@ -699,6 +816,7 @@
       nameEl.textContent = docState.fileName; nameEl.classList.remove("hidden");
       document.getElementById("metaPages").textContent = `${docState.pages} pg`;
       recalcPrice();
+      syncSubmitButtonState();
       e.target.value = "";
     }
 
@@ -725,7 +843,9 @@
             document.getElementById("lockBanner").classList.remove("hidden");
             openPaymentModal();
           }
-          return showAlert(res.error || "Could not create print job", "error");
+          showAlert(res.error || "Could not create print job", "error");
+          syncSubmitButtonState();
+          return;
         }
         document.getElementById("jobReceiptCard").classList.remove("hidden");
         document.getElementById("createdJobId").textContent = res.job_id;
@@ -736,9 +856,14 @@
           currentShop.jobs_used = Number(currentShop.jobs_used) + 1;
           updateShopUI();
         }
-        showAlert(`Job ${res.job_id} created with Clean PDF (${docState.fileName}).`, "success");
-      } catch (err) { showAlert("Network error: " + err.message, "error"); }
-      finally { btn.disabled = false; btn.textContent = "Submit Job"; }
+        resetCustomerFormAfterSubmit();
+        showAlert(`Submitted successfully! Job ${res.job_id} (₹${amount}).`, "success");
+      } catch (err) {
+        showAlert("Network error: " + err.message, "error");
+        syncSubmitButtonState();
+      } finally {
+        btn.textContent = "Submit Job";
+      }
     }
 
     function renderCounterQr() {
@@ -782,20 +907,101 @@
       document.getElementById("kpiApproved").textContent = count("APPROVED");
       document.getElementById("kpiPrinting").textContent = count("PRINTING");
       document.getElementById("kpiCompleted").textContent = count("COMPLETED");
+      document.getElementById("kpiDisapproved").textContent = count("DISAPPROVED");
     }
 
     function renderJobsTable() {
       const q = (document.getElementById("searchJobs").value || "").toLowerCase();
-      const rows = jobsCache.filter(j => (currentFilter === "ALL" || j.status === currentFilter) && (!q || String(j.job_id).toLowerCase().includes(q) || String(j.file_name).toLowerCase().includes(q)));
+      const rows = jobsCache.filter(j =>
+        (currentFilter === "ALL" || j.status === currentFilter) &&
+        (!q || String(j.job_id).toLowerCase().includes(q) || String(j.file_name).toLowerCase().includes(q))
+      );
       const tbody = document.getElementById("jobsTableBody");
       if (!rows.length) { tbody.innerHTML = `<tr><td colspan="5" class="py-8 text-center text-slate-400">No print jobs found.</td></tr>`; return; }
+
       tbody.innerHTML = rows.map(j => {
-        let actionBtn = j.status === "PAYMENT_PENDING" ? `<button onclick="changeStatus('${j.job_id}','APPROVED')" class="px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-semibold">Approve Cash</button>`
-          : j.status === "APPROVED" ? `<button onclick="changeStatus('${j.job_id}','PRINTING')" class="px-3 py-1.5 rounded-lg bg-indigo-600 text-white text-xs font-semibold">Start Print</button>`
-          : j.status === "PRINTING" ? `<button onclick="changeStatus('${j.job_id}','COMPLETED')" class="px-3 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-semibold">Complete</button>`
-          : `<span class="text-xs text-emerald-700 font-semibold">Done</span>`;
-        return `<tr><td class="py-3 pr-3 font-mono font-bold text-indigo-700">${j.job_id}</td><td class="py-3 pr-3"><div class="font-semibold text-slate-800">${j.file_name}</div><div class="text-xs text-slate-500">${j.pages}p • ${j.color} • ${j.paper} • ${j.sides} • x${j.copies}</div></td><td class="py-3 pr-3 font-semibold">₹${j.amount}</td><td class="py-3 pr-3"><span class="px-2.5 py-1 rounded-full text-xs font-bold bg-slate-100">${j.status}</span></td><td class="py-3 text-right">${actionBtn}</td></tr>`;
+        const defaultPrinter = j.printer_name || (j.color === "COLOR" ? PRINTER_OPTIONS[1] : PRINTER_OPTIONS[0]);
+        const printerSelect = `
+          <select onchange="assignPrinter('${j.job_id}', this.value)" class="mt-1.5 text-xs px-2 py-1 rounded-lg border border-slate-300 bg-slate-50">
+            ${PRINTER_OPTIONS.map(p => `<option value="${p}" ${p === defaultPrinter ? "selected" : ""}>${p}</option>`).join("")}
+          </select>
+        `;
+
+        let statusBadge = `<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-slate-100">${j.status}</span>`;
+        if (j.status === "PRINTING") {
+          statusBadge = `
+            <span class="px-2.5 py-1 rounded-full text-xs font-bold bg-indigo-100 text-indigo-800">PRINTING</span>
+            <div class="text-[11px] font-semibold text-indigo-700 mt-1">Printer: ${defaultPrinter}</div>
+          `;
+        } else if (j.status === "DISAPPROVED") {
+          statusBadge = `<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-rose-100 text-rose-800">DISAPPROVED</span>`;
+        }
+
+        let actionButtons = "";
+        if (j.status === "PAYMENT_PENDING") {
+          actionButtons = `
+            <button onclick="approveCashWithPrinter('${j.job_id}')" class="px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-semibold">Approve Cash</button>
+            <button onclick="changeStatus('${j.job_id}','DISAPPROVED')" class="px-2.5 py-1.5 rounded-lg bg-amber-100 text-amber-800 text-xs font-semibold">Disapprove</button>
+          `;
+        } else if (j.status === "APPROVED") {
+          actionButtons = `
+            <button onclick="startPrintJob('${j.job_id}')" class="px-3 py-1.5 rounded-lg bg-indigo-600 text-white text-xs font-semibold">Start Print</button>
+            <button onclick="changeStatus('${j.job_id}','DISAPPROVED')" class="px-2.5 py-1.5 rounded-lg bg-amber-100 text-amber-800 text-xs font-semibold">Disapprove</button>
+          `;
+        } else if (j.status === "PRINTING") {
+          actionButtons = `<button onclick="changeStatus('${j.job_id}','COMPLETED')" class="px-3 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-semibold">Complete</button>`;
+        } else {
+          actionButtons = `<span class="text-xs text-slate-500 font-semibold">${j.status}</span>`;
+        }
+
+        const deleteBtn = `<button onclick="deleteJobRow('${j.job_id}')" class="px-2.5 py-1.5 rounded-lg bg-rose-600 text-white text-xs font-semibold">Delete</button>`;
+
+        return `
+          <tr>
+            <td class="py-3 pr-3 font-mono font-bold text-indigo-700">${j.job_id}</td>
+            <td class="py-3 pr-3">
+              <div class="font-semibold text-slate-800">${j.file_name}</div>
+              <div class="text-xs text-slate-500">${j.pages}p • ${j.color} • ${j.paper} • ${j.sides} • x${j.copies}</div>
+              ${printerSelect}
+            </td>
+            <td class="py-3 pr-3 font-semibold">₹${j.amount}</td>
+            <td class="py-3 pr-3">${statusBadge}</td>
+            <td class="py-3 text-right space-x-1 whitespace-nowrap">${actionButtons} ${deleteBtn}</td>
+          </tr>
+        `;
       }).join("");
+    }
+
+    async function assignPrinter(jobId, printerName) {
+      if (!currentShop) return;
+      try {
+        const res = await callBackend({ action: "ASSIGN_PRINTER", shop_id: currentShop.shop_id, job_id: jobId, printer_name: printerName });
+        if (res.success) { showAlert(`${jobId} assigned to ${printerName}`, "success"); loadJobs(); }
+      } catch (err) { showAlert("Printer assign error: " + err.message, "error"); }
+    }
+
+    async function approveCashWithPrinter(jobId) {
+      const job = jobsCache.find(x => x.job_id === jobId);
+      const chosenPrinter = job?.printer_name || (job?.color === "COLOR" ? PRINTER_OPTIONS[1] : PRINTER_OPTIONS[0]);
+      await assignPrinter(jobId, chosenPrinter);
+      await changeStatus(jobId, "APPROVED");
+    }
+
+    async function startPrintJob(jobId) {
+      const job = jobsCache.find(x => x.job_id === jobId);
+      const chosenPrinter = job?.printer_name || (job?.color === "COLOR" ? PRINTER_OPTIONS[1] : PRINTER_OPTIONS[0]);
+      await assignPrinter(jobId, chosenPrinter);
+      await changeStatus(jobId, "PRINTING");
+    }
+
+    async function deleteJobRow(jobId) {
+      if (!currentShop) return;
+      if (!confirm(`Delete job ${jobId}? Yeh sheet se bhi hat jayega.`)) return;
+      try {
+        const res = await callBackend({ action: "DELETE_JOB", shop_id: currentShop.shop_id, job_id: jobId });
+        if (!res.success) return showAlert(res.error || "Delete failed", "error");
+        showAlert(`${jobId} deleted.`, "success"); loadJobs();
+      } catch (err) { showAlert("Network error: " + err.message, "error"); }
     }
 
     async function changeStatus(jobId, status) {
@@ -823,10 +1029,18 @@
 
     (function init() {
       const qrShop = new URLSearchParams(window.location.search).get("shop");
+      applyPricingToUI();
       updateShopUI();
-      if (qrShop) { document.getElementById("custShopId").value = qrShop.toUpperCase(); syncCustomerShop(qrShop); switchTab("customer"); }
-      else if (currentShop) switchTab("admin");
-      else switchTab("auth");
+      if (qrShop) {
+        document.getElementById("custShopId").value = qrShop.toUpperCase();
+        syncCustomerShop(qrShop);
+        switchTab("customer");
+      } else if (currentShop) {
+        loadPricingForShop(currentShop.shop_id);
+        switchTab("admin");
+      } else {
+        switchTab("auth");
+      }
     })();
   </script>
 </body>
