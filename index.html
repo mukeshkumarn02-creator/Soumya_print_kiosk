@@ -271,55 +271,85 @@
         </div>
       </div>
 
-      <!-- Printing Processing Bar -->
-      <div id="printProgressBox" class="hidden bg-indigo-50 border border-indigo-200 rounded-2xl p-4 space-y-2 no-print">
-        <div class="flex items-center justify-between text-xs font-bold text-indigo-900">
-          <span id="printProgressText">Preparing print job...</span>
-          <span id="printProgressPct">0%</span>
-        </div>
-        <div class="w-full h-2.5 bg-indigo-100 rounded-full overflow-hidden">
-          <div id="printProgressBar" class="h-full bg-indigo-600 w-0 transition-all duration-300"></div>
-        </div>
+      <!-- Admin Control Sub-Tabs -->
+      <div class="flex flex-wrap gap-2 no-print">
+        <button onclick="switchAdminSubTab('jobs')" id="adminSubJobsBtn" class="touch-btn px-5 py-2.5 rounded-2xl text-sm font-bold bg-slate-900 text-white">
+          Jobs &amp; Day-wise Report
+        </button>
+        <button onclick="switchAdminSubTab('settings')" id="adminSubSettingsBtn" class="touch-btn px-5 py-2.5 rounded-2xl text-sm font-bold bg-white border border-slate-200 text-slate-700">
+          Settings (PhonePe &amp; Price)
+        </button>
       </div>
 
-      <!-- KPI Cards -->
-      <div class="grid grid-cols-2 lg:grid-cols-6 gap-4">
-        <div class="bg-white p-4 rounded-2xl border border-slate-200"><p class="text-xs text-slate-500">Total Jobs</p><p id="kpiTotal" class="text-2xl font-bold mt-1">0</p></div>
-        <div class="bg-white p-4 rounded-2xl border border-amber-200 bg-amber-50/40"><p class="text-xs text-amber-700">Pending Payment</p><p id="kpiPending" class="text-2xl font-bold text-amber-700 mt-1">0</p></div>
-        <div class="bg-white p-4 rounded-2xl border border-blue-200 bg-blue-50/40"><p class="text-xs text-blue-700">Approved</p><p id="kpiApproved" class="text-2xl font-bold text-blue-700 mt-1">0</p></div>
-        <div class="bg-white p-4 rounded-2xl border border-indigo-200 bg-indigo-50/40"><p class="text-xs text-indigo-700">Printing</p><p id="kpiPrinting" class="text-2xl font-bold text-indigo-700 mt-1">0</p></div>
-        <div class="bg-white p-4 rounded-2xl border border-emerald-200 bg-emerald-50/40"><p class="text-xs text-emerald-700">Completed</p><p id="kpiCompleted" class="text-2xl font-bold text-emerald-700 mt-1">0</p></div>
-        <div class="bg-white p-4 rounded-2xl border border-rose-200 bg-rose-50/40"><p class="text-xs text-rose-700">Disapproved</p><p id="kpiDisapproved" class="text-2xl font-bold text-rose-700 mt-1">0</p></div>
-      </div>
-
-      <!-- Day-wise Xerox & Print Hisab -->
-      <div class="bg-white rounded-3xl border border-slate-200 p-6 shadow-sm space-y-3">
-        <div class="flex items-center justify-between">
-          <div>
-            <h3 class="font-bold text-base">Day-wise Xerox &amp; Print Hisab</h3>
-            <p class="text-xs text-slate-500">Date-wise pages, Cash vs PhonePe, and total collection.</p>
+      <!-- ADMIN SUB-TAB 1: JOBS & DATE-WISE REPORT -->
+      <div id="admin-sub-jobs" class="space-y-6">
+        <div id="printProgressBox" class="hidden bg-indigo-50 border border-indigo-200 rounded-2xl p-4 space-y-2 no-print">
+          <div class="flex items-center justify-between text-xs font-bold text-indigo-900">
+            <span id="printProgressText">Preparing print job...</span>
+            <span id="printProgressPct">0%</span>
+          </div>
+          <div class="w-full h-2.5 bg-indigo-100 rounded-full overflow-hidden">
+            <div id="printProgressBar" class="h-full bg-indigo-600 w-0 transition-all duration-300"></div>
           </div>
         </div>
-        <div class="overflow-x-auto">
-          <table class="w-full text-left border-collapse text-sm">
-            <thead>
-              <tr class="border-b border-slate-200 text-xs uppercase text-slate-500">
-                <th class="py-2 pr-3">Date</th>
-                <th class="py-2 pr-3">Jobs</th>
-                <th class="py-2 pr-3">Total Pages</th>
-                <th class="py-2 pr-3">Cash (₹)</th>
-                <th class="py-2 pr-3">PhonePe (₹)</th>
-                <th class="py-2 text-right">Total (₹)</th>
-              </tr>
-            </thead>
-            <tbody id="daywiseHisabBody" class="divide-y divide-slate-100"></tbody>
-          </table>
-        </div>
-      </div>
 
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        <div class="lg:col-span-4 space-y-5">
-          <div class="bg-white rounded-3xl border border-slate-200 p-6 shadow-sm text-center space-y-4">
+        <div class="grid grid-cols-2 lg:grid-cols-6 gap-4">
+          <div class="bg-white p-4 rounded-2xl border border-slate-200"><p class="text-xs text-slate-500">Total Jobs</p><p id="kpiTotal" class="text-2xl font-bold mt-1">0</p></div>
+          <div class="bg-white p-4 rounded-2xl border border-amber-200 bg-amber-50/40"><p class="text-xs text-amber-700">Pending Payment</p><p id="kpiPending" class="text-2xl font-bold text-amber-700 mt-1">0</p></div>
+          <div class="bg-white p-4 rounded-2xl border border-blue-200 bg-blue-50/40"><p class="text-xs text-blue-700">Approved</p><p id="kpiApproved" class="text-2xl font-bold text-blue-700 mt-1">0</p></div>
+          <div class="bg-white p-4 rounded-2xl border border-indigo-200 bg-indigo-50/40"><p class="text-xs text-indigo-700">Printing</p><p id="kpiPrinting" class="text-2xl font-bold text-indigo-700 mt-1">0</p></div>
+          <div class="bg-white p-4 rounded-2xl border border-emerald-200 bg-emerald-50/40"><p class="text-xs text-emerald-700">Completed</p><p id="kpiCompleted" class="text-2xl font-bold text-emerald-700 mt-1">0</p></div>
+          <div class="bg-white p-4 rounded-2xl border border-rose-200 bg-rose-50/40"><p class="text-xs text-rose-700">Disapproved</p><p id="kpiDisapproved" class="text-2xl font-bold text-rose-700 mt-1">0</p></div>
+        </div>
+
+        <!-- Date-wise Xerox Selector & Summary -->
+        <div class="bg-white rounded-3xl border border-slate-200 p-6 shadow-sm space-y-4">
+          <div class="flex flex-wrap items-end justify-between gap-3 no-print">
+            <div>
+              <h3 class="font-bold text-base">Date-wise Xerox &amp; Print Hisab</h3>
+              <p class="text-xs text-slate-500">Date select karke dekhein kitna xerox/print hua.</p>
+            </div>
+            <div class="flex flex-wrap items-end gap-2">
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-500 mb-1">From Date</label>
+                <input type="date" id="reportFromDate" onchange="renderDaywiseHisab()" class="px-3 py-2 rounded-xl border border-slate-300 text-xs" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-500 mb-1">To Date</label>
+                <input type="date" id="reportToDate" onchange="renderDaywiseHisab()" class="px-3 py-2 rounded-xl border border-slate-300 text-xs" />
+              </div>
+              <button type="button" onclick="clearDateFilter()" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700">
+                All Dates
+              </button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 bg-slate-50 p-3.5 rounded-2xl border border-slate-200 text-xs">
+            <div><span class="text-slate-500">Selected Xerox Jobs:</span> <strong id="repJobsCount" class="text-slate-900">0</strong></div>
+            <div><span class="text-slate-500">Total Xerox Pages:</span> <strong id="repPagesCount" class="text-indigo-700">0</strong></div>
+            <div><span class="text-slate-500">Cash / PhonePe:</span> <strong id="repModeSplit" class="text-slate-900">₹0 / ₹0</strong></div>
+            <div><span class="text-slate-500">Total Collection:</span> <strong id="repTotalAmt" class="text-emerald-700">₹0</strong></div>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-sm">
+              <thead>
+                <tr class="border-b border-slate-200 text-xs uppercase text-slate-500">
+                  <th class="py-2 pr-3">Date</th>
+                  <th class="py-2 pr-3">Jobs</th>
+                  <th class="py-2 pr-3">Total Pages</th>
+                  <th class="py-2 pr-3">Cash (₹)</th>
+                  <th class="py-2 pr-3">PhonePe (₹)</th>
+                  <th class="py-2 text-right">Total (₹)</th>
+                </tr>
+              </thead>
+              <tbody id="daywiseHisabBody" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <div class="lg:col-span-4 bg-white rounded-3xl border border-slate-200 p-6 shadow-sm text-center space-y-4">
             <h3 class="font-bold text-base">Counter Entry QR Sticker</h3>
             <p class="text-xs text-slate-500">Customers scan to open your mobile print app directly.</p>
             <div id="counterQrBox" class="flex justify-center py-2"></div>
@@ -330,73 +360,83 @@
             </div>
           </div>
 
-          <form onsubmit="savePricingSettings(event)" class="bg-white rounded-3xl border border-slate-200 p-6 shadow-sm space-y-4 no-print">
+          <div class="lg:col-span-8 bg-white rounded-3xl border border-slate-200 p-6 shadow-sm space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div class="flex flex-wrap gap-1.5" id="filterTabs">
+                <button onclick="setFilter('ALL')" data-filter="ALL" class="filter-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-900 text-white">All</button>
+                <button onclick="setFilter('PAYMENT_PENDING')" data-filter="PAYMENT_PENDING" class="filter-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700">Cash Pending</button>
+                <button onclick="setFilter('PHONEPE_PENDING')" data-filter="PHONEPE_PENDING" class="filter-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700">PhonePe Pending</button>
+                <button onclick="setFilter('APPROVED')" data-filter="APPROVED" class="filter-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700">Approved</button>
+                <button onclick="setFilter('PRINTING')" data-filter="PRINTING" class="filter-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700">Printing</button>
+                <button onclick="setFilter('COMPLETED')" data-filter="COMPLETED" class="filter-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700">Completed</button>
+                <button onclick="setFilter('DISAPPROVED')" data-filter="DISAPPROVED" class="filter-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700">Disapproved</button>
+              </div>
+              <div class="flex gap-2">
+                <input type="text" id="searchJobs" oninput="renderJobsTable()" placeholder="Search Job ID / File..." class="px-3 py-1.5 rounded-xl border border-slate-300 text-sm" />
+                <button onclick="loadJobs()" class="px-3 py-1.5 rounded-xl bg-indigo-50 text-indigo-700 text-xs font-bold hover:bg-indigo-100">Refresh</button>
+              </div>
+            </div>
+
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse text-sm">
+                <thead>
+                  <tr class="border-b border-slate-200 text-xs uppercase text-slate-500">
+                    <th class="py-2.5 pr-3">Job ID</th>
+                    <th class="py-2.5 pr-3">File &amp; Printer</th>
+                    <th class="py-2.5 pr-3">Amount</th>
+                    <th class="py-2.5 pr-3">Status</th>
+                    <th class="py-2.5 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="jobsTableBody" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ADMIN SUB-TAB 2: SETTINGS (PHONEPE NO & XEROX PRINT PRICE) -->
+      <div id="admin-sub-settings" class="hidden max-w-2xl">
+        <form onsubmit="saveSettingsTab(event)" class="bg-white rounded-3xl border border-slate-200 p-6 shadow-sm space-y-5">
+          <div>
+            <h3 class="text-lg font-bold text-slate-900">Shop Settings</h3>
+            <p class="text-xs text-slate-500">PhonePe UPI/Number aur Xerox/Print price set karein.</p>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold uppercase text-slate-500 mb-1.5">PhonePe UPI ID / Mobile Number</label>
+            <input type="text" id="cfgPhonePeUpi" required placeholder="e.g. 9776016457@ybl or shop@okaxis" class="w-full px-4 py-3 rounded-2xl border border-slate-300 font-mono text-sm" />
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <h3 class="font-bold text-base">Print Price Fixing</h3>
-              <p class="text-xs text-slate-500">Set per-page rates for your shop's customer app.</p>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Xerox / Print B&amp;W A4 (₹/pg)</label>
+              <input type="number" step="0.5" min="0" id="cfgBwRate" required value="2" class="w-full px-3.5 py-2.5 rounded-2xl border border-slate-300 font-semibold text-sm" />
             </div>
-            <div class="grid grid-cols-2 gap-3">
-              <div>
-                <label class="block text-xs font-semibold text-slate-600 mb-1">B&amp;W A4 (₹/pg)</label>
-                <input type="number" step="0.5" min="0" id="cfgBwRate" required value="2" class="w-full px-3 py-2.5 rounded-2xl border border-slate-300 font-semibold text-sm" />
-              </div>
-              <div>
-                <label class="block text-xs font-semibold text-slate-600 mb-1">Colour A4 (₹/pg)</label>
-                <input type="number" step="0.5" min="0" id="cfgColorRate" required value="10" class="w-full px-3 py-2.5 rounded-2xl border border-slate-300 font-semibold text-sm" />
-              </div>
-              <div>
-                <label class="block text-xs font-semibold text-slate-600 mb-1">Legal Extra (₹)</label>
-                <input type="number" step="0.5" min="0" id="cfgLegalExtra" required value="1" class="w-full px-3 py-2.5 rounded-2xl border border-slate-300 font-semibold text-sm" />
-              </div>
-              <div>
-                <label class="block text-xs font-semibold text-slate-600 mb-1">Double Off (%)</label>
-                <input type="number" step="1" min="0" max="90" id="cfgDoubleDisc" required value="10" class="w-full px-3 py-2.5 rounded-2xl border border-slate-300 font-semibold text-sm" />
-              </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Colour A4 (₹/pg)</label>
+              <input type="number" step="0.5" min="0" id="cfgColorRate" required value="10" class="w-full px-3.5 py-2.5 rounded-2xl border border-slate-300 font-semibold text-sm" />
             </div>
-            <button type="submit" id="savePricingBtn" class="w-full touch-btn rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold">
-              Save Rates
-            </button>
-          </form>
-        </div>
-
-        <div class="lg:col-span-8 bg-white rounded-3xl border border-slate-200 p-6 shadow-sm space-y-4">
-          <div class="flex flex-wrap items-center justify-between gap-3">
-            <div class="flex flex-wrap gap-1.5" id="filterTabs">
-              <button onclick="setFilter('ALL')" data-filter="ALL" class="filter-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-900 text-white">All</button>
-              <button onclick="setFilter('PAYMENT_PENDING')" data-filter="PAYMENT_PENDING" class="filter-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700">Cash Pending</button>
-              <button onclick="setFilter('PHONEPE_PENDING')" data-filter="PHONEPE_PENDING" class="filter-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700">PhonePe Pending</button>
-              <button onclick="setFilter('APPROVED')" data-filter="APPROVED" class="filter-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700">Approved</button>
-              <button onclick="setFilter('PRINTING')" data-filter="PRINTING" class="filter-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700">Printing</button>
-              <button onclick="setFilter('COMPLETED')" data-filter="COMPLETED" class="filter-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700">Completed</button>
-              <button onclick="setFilter('DISAPPROVED')" data-filter="DISAPPROVED" class="filter-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700">Disapproved</button>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Legal Paper Extra (₹)</label>
+              <input type="number" step="0.5" min="0" id="cfgLegalExtra" required value="1" class="w-full px-3.5 py-2.5 rounded-2xl border border-slate-300 font-semibold text-sm" />
             </div>
-            <div class="flex gap-2">
-              <input type="text" id="searchJobs" oninput="renderJobsTable()" placeholder="Search Job ID / File..." class="px-3 py-1.5 rounded-xl border border-slate-300 text-sm" />
-              <button onclick="loadJobs()" class="px-3 py-1.5 rounded-xl bg-indigo-50 text-indigo-700 text-xs font-bold hover:bg-indigo-100">Refresh</button>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Double-Sided Discount (%)</label>
+              <input type="number" step="1" min="0" max="90" id="cfgDoubleDisc" required value="10" class="w-full px-3.5 py-2.5 rounded-2xl border border-slate-300 font-semibold text-sm" />
             </div>
           </div>
 
-          <div class="overflow-x-auto">
-            <table class="w-full text-left border-collapse text-sm">
-              <thead>
-                <tr class="border-b border-slate-200 text-xs uppercase text-slate-500">
-                  <th class="py-2.5 pr-3">Job ID</th>
-                  <th class="py-2.5 pr-3">File &amp; Printer</th>
-                  <th class="py-2.5 pr-3">Amount</th>
-                  <th class="py-2.5 pr-3">Status</th>
-                  <th class="py-2.5 text-right">Actions</th>
-                </tr>
-              </thead>
-              <tbody id="jobsTableBody" class="divide-y divide-slate-100"></tbody>
-            </table>
-          </div>
-        </div>
+          <button type="submit" id="saveSettingsBtn" class="touch-btn px-6 py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold">
+            Save Settings
+          </button>
+        </form>
       </div>
     </section>
 
   </main>
 
-  <!-- Customer Payment Choice Modal (Cash vs PhonePe Auto Scan) -->
+  <!-- Customer Payment Choice Modal -->
   <div id="customerPayModal" class="hidden fixed inset-0 bg-slate-900/60 flex items-center justify-center p-4 z-50">
     <div class="bg-white rounded-3xl max-w-sm w-full p-5 space-y-4 shadow-xl">
       <div class="flex items-center justify-between">
@@ -417,7 +457,7 @@
       </div>
 
       <div id="phonePePayPanel" class="hidden p-3.5 rounded-2xl bg-indigo-50 border border-indigo-200 space-y-3 text-center">
-        <div class="text-xs font-bold text-indigo-900">PhonePe Auto-Amount QR</div>
+        <div class="text-xs font-bold text-indigo-900">PhonePe Auto-Amount QR (<span id="phonePeUpiLabel"></span>)</div>
         <div id="phonePeQrBox" class="flex justify-center"></div>
         <a id="phonePeIntentLink" href="#" class="inline-block w-full py-2.5 rounded-xl bg-indigo-600 text-white text-xs font-bold">
           Open PhonePe (₹<span id="phonePeBtnAmt">0</span>)
@@ -431,7 +471,7 @@
     </div>
   </div>
 
-  <!-- Upgrade the plan Modal (Shop Subscription) -->
+  <!-- Upgrade the plan Modal -->
   <div id="paymentModal" class="hidden fixed inset-0 bg-slate-900/60 flex items-center justify-center p-4 z-50">
     <div class="bg-white rounded-3xl max-w-md w-full p-6 space-y-4 shadow-xl">
       <div class="flex items-center justify-between">
@@ -462,14 +502,14 @@
   <script>
     const API_URL = "https://script.google.com/macros/s/AKfycbx4Ys2dDe5VyH4KomC4DBBFw3JXfsd2TzZE84G_zyO7tDG4w60wfhbxEsNsXNbclG9ODQ/exec";
     const PRINT_AGENT_URL = "http://127.0.0.1:9188";
-    const SHOP_UPI_ID = "soumyainfotech@okaxis";
+    const DEFAULT_UPI_ID = "soumyainfotech@okaxis";
     const DEVELOPER_WHATSAPP_NUMBER = "919776016457";
     pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
 
     const PRINTER_OPTIONS = ["HP LaserJet BW (Counter 1)", "Epson EcoTank Colour (Counter 2)", "Canon Legal Tray (Tray 3)"];
 
     let currentShop = JSON.parse(localStorage.getItem("soumya_kiosk_shop") || "null");
-    let pricing = { bw_rate: 2, color_rate: 10, legal_extra: 1, double_discount_pct: 10 };
+    let shopSettings = { phonepe_upi: DEFAULT_UPI_ID, bw_rate: 2, color_rate: 10, legal_extra: 1, double_discount_pct: 10 };
     let jobsCache = [];
     let detectedPrinters = [];
     let defaultPrinterName = "";
@@ -492,21 +532,72 @@
       return await res.json();
     }
 
-    function startAdminAutoSync() {
-      stopAdminAutoSync();
-      if (!currentShop) return;
-      adminSyncTimer = setInterval(() => {
-        if (!document.getElementById("view-admin").classList.contains("hidden")) {
-          loadJobs(true);
-        }
-      }, 5000);
+    function switchAdminSubTab(sub) {
+      const isSettings = sub === "settings";
+      document.getElementById("admin-sub-jobs").classList.toggle("hidden", isSettings);
+      document.getElementById("admin-sub-settings").classList.toggle("hidden", !isSettings);
+      document.getElementById("adminSubJobsBtn").className = !isSettings
+        ? "touch-btn px-5 py-2.5 rounded-2xl text-sm font-bold bg-slate-900 text-white"
+        : "touch-btn px-5 py-2.5 rounded-2xl text-sm font-bold bg-white border border-slate-200 text-slate-700";
+      document.getElementById("adminSubSettingsBtn").className = isSettings
+        ? "touch-btn px-5 py-2.5 rounded-2xl text-sm font-bold bg-slate-900 text-white"
+        : "touch-btn px-5 py-2.5 rounded-2xl text-sm font-bold bg-white border border-slate-200 text-slate-700";
     }
 
-    function stopAdminAutoSync() {
-      if (adminSyncTimer) {
-        clearInterval(adminSyncTimer);
-        adminSyncTimer = null;
-      }
+    function applySettingsToUI() {
+      document.getElementById("lblBwRate").textContent = shopSettings.bw_rate;
+      document.getElementById("lblColorRate").textContent = shopSettings.color_rate;
+      document.getElementById("lblLegalExtra").textContent = shopSettings.legal_extra;
+      document.getElementById("lblDoubleDisc").textContent = shopSettings.double_discount_pct;
+
+      document.getElementById("cfgPhonePeUpi").value = shopSettings.phonepe_upi || DEFAULT_UPI_ID;
+      document.getElementById("cfgBwRate").value = shopSettings.bw_rate;
+      document.getElementById("cfgColorRate").value = shopSettings.color_rate;
+      document.getElementById("cfgLegalExtra").value = shopSettings.legal_extra;
+      document.getElementById("cfgDoubleDisc").value = shopSettings.double_discount_pct;
+      recalcPrice();
+    }
+
+    async function loadSettingsForShop(shopId) {
+      const cleanId = String(shopId || "").trim().toUpperCase();
+      if (!cleanId) return;
+      const cached = localStorage.getItem(`soumya_settings_${cleanId}`);
+      if (cached) { shopSettings = { ...shopSettings, ...JSON.parse(cached) }; applySettingsToUI(); }
+      try {
+        const res = await callBackend({ action: "GET_SETTINGS", shop_id: cleanId });
+        const data = res.settings || res.pricing;
+        if (res.success && data) {
+          shopSettings = { ...shopSettings, ...data };
+          localStorage.setItem(`soumya_settings_${cleanId}`, JSON.stringify(shopSettings));
+          applySettingsToUI();
+        }
+      } catch (_) {}
+    }
+
+    async function saveSettingsTab(e) {
+      e.preventDefault();
+      if (!currentShop) return;
+      const btn = document.getElementById("saveSettingsBtn");
+      btn.disabled = true; btn.textContent = "Saving...";
+      const next = {
+        phonepe_upi: document.getElementById("cfgPhonePeUpi").value.trim() || DEFAULT_UPI_ID,
+        bw_rate: Math.max(0, Number(document.getElementById("cfgBwRate").value) || 0),
+        color_rate: Math.max(0, Number(document.getElementById("cfgColorRate").value) || 0),
+        legal_extra: Math.max(0, Number(document.getElementById("cfgLegalExtra").value) || 0),
+        double_discount_pct: Math.min(90, Math.max(0, Number(document.getElementById("cfgDoubleDisc").value) || 0))
+      };
+      try {
+        const res = await callBackend({ action: "SAVE_SETTINGS", shop_id: currentShop.shop_id, ...next });
+        shopSettings = next;
+        localStorage.setItem(`soumya_settings_${currentShop.shop_id}`, JSON.stringify(shopSettings));
+        applySettingsToUI();
+        showAlert(res.success ? "Settings saved." : "Settings saved locally.", res.success ? "success" : "info");
+      } catch (err) {
+        shopSettings = next;
+        localStorage.setItem(`soumya_settings_${currentShop.shop_id}`, JSON.stringify(shopSettings));
+        applySettingsToUI();
+        showAlert("Saved locally; backend error: " + err.message, "error");
+      } finally { btn.disabled = false; btn.textContent = "Save Settings"; }
     }
 
     function openCustomerPaymentModal() {
@@ -519,632 +610,301 @@
       document.getElementById("customerPayModal").classList.remove("hidden");
     }
 
-    function closeCustomerPayModal() {
-      document.getElementById("customerPayModal").classList.add("hidden");
-    }
+    function closeCustomerPayModal() { document.getElementById("customerPayModal").classList.add("hidden"); }
 
     function selectCustomerPayMode(mode) {
       selectedPayMode = mode;
       const isPhonePe = mode === "PHONEPE";
-      document.getElementById("payModeCashBtn").className = !isPhonePe
-        ? "touch-btn rounded-2xl border-2 border-emerald-600 bg-emerald-50 text-emerald-800 font-bold text-sm"
-        : "touch-btn rounded-2xl border border-slate-200 text-slate-700 font-bold text-sm";
-      document.getElementById("payModePhonePeBtn").className = isPhonePe
-        ? "touch-btn rounded-2xl border-2 border-indigo-600 bg-indigo-50 text-indigo-800 font-bold text-sm"
-        : "touch-btn rounded-2xl border border-slate-200 text-slate-700 font-bold text-sm";
-
+      document.getElementById("payModeCashBtn").className = !isPhonePe ? "touch-btn rounded-2xl border-2 border-emerald-600 bg-emerald-50 text-emerald-800 font-bold text-sm" : "touch-btn rounded-2xl border border-slate-200 text-slate-700 font-bold text-sm";
+      document.getElementById("payModePhonePeBtn").className = isPhonePe ? "touch-btn rounded-2xl border-2 border-indigo-600 bg-indigo-50 text-indigo-800 font-bold text-sm" : "touch-btn rounded-2xl border border-slate-200 text-slate-700 font-bold text-sm";
       document.getElementById("cashPayPanel").classList.toggle("hidden", isPhonePe);
       document.getElementById("phonePePayPanel").classList.toggle("hidden", !isPhonePe);
-
       if (isPhonePe) {
+        const upi = shopSettings.phonepe_upi || DEFAULT_UPI_ID;
         const amount = Number(document.getElementById("totalPrice").textContent) || 0;
         const shopId = (document.getElementById("custShopId").value || "SHOP").trim().toUpperCase();
-        const upiUrl = `upi://pay?pa=${encodeURIComponent(SHOP_UPI_ID)}&pn=${encodeURIComponent("Soumya Print Kiosk")}&am=${encodeURIComponent(amount)}&cu=INR&tn=${encodeURIComponent(shopId)}`;
+        const upiUrl = `upi://pay?pa=${encodeURIComponent(upi)}&pn=${encodeURIComponent("Soumya Print Kiosk")}&am=${encodeURIComponent(amount)}&cu=INR&tn=${encodeURIComponent(shopId)}`;
+        document.getElementById("phonePeUpiLabel").textContent = upi;
         document.getElementById("phonePeBtnAmt").textContent = amount;
         document.getElementById("phonePeIntentLink").href = upiUrl;
-        const qrBox = document.getElementById("phonePeQrBox");
-        qrBox.innerHTML = "";
+        const qrBox = document.getElementById("phonePeQrBox"); qrBox.innerHTML = "";
         new QRCode(qrBox, { text: upiUrl, width: 150, height: 150 });
       }
     }
 
-    function updatePrinterStatusLine() {
-      const el = document.getElementById("printerStatusLine");
-      if (!el) return;
-      if (!detectedPrinters.length) {
-        el.className = "text-xs font-semibold text-rose-600 mt-1";
-        el.textContent = "Printer status: No printer connected";
-      } else {
-        el.className = "text-xs font-semibold text-emerald-700 mt-1";
-        el.textContent = `Default printer: ${defaultPrinterName} (${detectedPrinters.length} connected)`;
-      }
+    function clearDateFilter() {
+      document.getElementById("reportFromDate").value = "";
+      document.getElementById("reportToDate").value = "";
+      renderDaywiseHisab();
     }
 
+    function renderDaywiseHisab() {
+      const fromD = document.getElementById("reportFromDate").value;
+      const toD = document.getElementById("reportToDate").value;
+      const map = new Map();
+      let sumJobs = 0, sumPages = 0, sumCash = 0, sumPhonePe = 0, sumTotal = 0;
+
+      jobsCache.forEach(j => {
+        if (j.status === "DISAPPROVED" || j.status === "CANCELLED") return;
+        const day = String(j.created_at || "").slice(0, 10) || "Today";
+        if (fromD && day < fromD) return;
+        if (toD && day > toD) return;
+        if (!map.has(day)) map.set(day, { day, jobs: 0, pages: 0, cash: 0, phonepe: 0, total: 0 });
+        const row = map.get(day);
+        const amt = Number(j.amount) || 0;
+        const pgs = (Number(j.pages) || 1) * (Number(j.copies) || 1);
+        row.jobs += 1; row.pages += pgs;
+        if (String(j.payment_mode || "CASH").toUpperCase() === "PHONEPE") { row.phonepe += amt; sumPhonePe += amt; }
+        else { row.cash += amt; sumCash += amt; }
+        row.total += amt;
+        sumJobs += 1; sumPages += pgs; sumTotal += amt;
+      });
+
+      document.getElementById("repJobsCount").textContent = sumJobs;
+      document.getElementById("repPagesCount").textContent = sumPages;
+      document.getElementById("repModeSplit").textContent = `₹${sumCash} / ₹${sumPhonePe}`;
+      document.getElementById("repTotalAmt").textContent = `₹${sumTotal}`;
+
+      const tbody = document.getElementById("daywiseHisabBody");
+      const list = Array.from(map.values()).sort((a, b) => b.day.localeCompare(a.day));
+      if (!list.length) { tbody.innerHTML = `<tr><td colspan="6" class="py-4 text-center text-slate-400">No xerox records for selected date.</td></tr>`; return; }
+      tbody.innerHTML = list.map(r => `<tr><td class="py-2.5 pr-3 font-mono font-semibold">${r.day}</td><td class="py-2.5 pr-3">${r.jobs}</td><td class="py-2.5 pr-3">${r.pages}</td><td class="py-2.5 pr-3">₹${r.cash}</td><td class="py-2.5 pr-3">₹${r.phonepe}</td><td class="py-2.5 text-right font-bold">₹${r.total}</td></tr>`).join("");
+    }
+
+    function recalcPrice() {
+      const copies = Math.max(1, Number(document.getElementById("copiesInput").value) || 1);
+      const effectivePages = docState.pages ? parsePageRange(document.getElementById("pageRangeInput").value, docState.pages) : 0;
+      let rate = printOpts.color === "COLOR" ? shopSettings.color_rate : shopSettings.bw_rate;
+      if (printOpts.paper === "LEGAL") rate += shopSettings.legal_extra;
+      let subtotal = effectivePages * rate * copies;
+      if (printOpts.sides === "DOUBLE") subtotal = Math.ceil(subtotal * (1 - shopSettings.double_discount_pct / 100));
+      document.getElementById("summaryPages").textContent = effectivePages;
+      document.getElementById("totalPrice").textContent = subtotal;
+    }
+
+    function startAdminAutoSync() {
+      stopAdminAutoSync();
+      if (!currentShop) return;
+      adminSyncTimer = setInterval(() => { if (!document.getElementById("view-admin").classList.contains("hidden")) loadJobs(true); }, 5000);
+    }
+    function stopAdminAutoSync() { if (adminSyncTimer) { clearInterval(adminSyncTimer); adminSyncTimer = null; } }
+    function updatePrinterStatusLine() {
+      const el = document.getElementById("printerStatusLine"); if (!el) return;
+      if (!detectedPrinters.length) { el.className = "text-xs font-semibold text-rose-600 mt-1"; el.textContent = "Printer status: No printer connected"; }
+      else { el.className = "text-xs font-semibold text-emerald-700 mt-1"; el.textContent = `Default printer: ${defaultPrinterName} (${detectedPrinters.length} connected)`; }
+    }
     async function detectPcPrinters(showToastOnEmpty = false) {
       try {
-        const res = await fetch(`${PRINT_AGENT_URL}/printers`, { cache: "no-store" });
-        const data = await res.json();
-        if (!data.success || !Array.isArray(data.printers) || data.printers.length === 0) {
-          detectedPrinters = []; defaultPrinterName = ""; updatePrinterStatusLine();
-          if (showToastOnEmpty) showAlert("No printer connected", "error");
-          return [];
-        }
-        detectedPrinters = data.printers;
-        defaultPrinterName = data.defaultPrinter || data.printers[0].name;
-        updatePrinterStatusLine();
-        return detectedPrinters;
-      } catch (_) {
-        detectedPrinters = []; defaultPrinterName = ""; updatePrinterStatusLine();
-        if (showToastOnEmpty) showAlert("No printer connected", "error");
-        return [];
-      }
+        const res = await fetch(`${PRINT_AGENT_URL}/printers`, { cache: "no-store" }); const data = await res.json();
+        if (!data.success || !Array.isArray(data.printers) || !data.printers.length) { detectedPrinters = []; defaultPrinterName = ""; updatePrinterStatusLine(); if (showToastOnEmpty) showAlert("No printer connected", "error"); return []; }
+        detectedPrinters = data.printers; defaultPrinterName = data.defaultPrinter || data.printers[0].name; updatePrinterStatusLine(); return detectedPrinters;
+      } catch (_) { detectedPrinters = []; defaultPrinterName = ""; updatePrinterStatusLine(); if (showToastOnEmpty) showAlert("No printer connected", "error"); return []; }
     }
-
     function setPrintProgress(visible, pct = 0, text = "") {
-      const box = document.getElementById("printProgressBox");
-      if (!box) return;
-      box.classList.toggle("hidden", !visible);
-      document.getElementById("printProgressBar").style.width = `${pct}%`;
-      document.getElementById("printProgressPct").textContent = `${pct}%`;
-      if (text) document.getElementById("printProgressText").textContent = text;
+      const box = document.getElementById("printProgressBox"); if (!box) return;
+      box.classList.toggle("hidden", !visible); document.getElementById("printProgressBar").style.width = `${pct}%`;
+      document.getElementById("printProgressPct").textContent = `${pct}%`; if (text) document.getElementById("printProgressText").textContent = text;
     }
-
     function syncSubmitButtonState() {
-      const isLocked = currentShop
-        ? (currentShop.plan_status === "TRIAL" && Number(currentShop.jobs_used) >= Number(currentShop.job_limit)) || currentShop.plan_status === "EXPIRED"
-        : false;
-      const btn = document.getElementById("submitJobBtn");
-      const canSubmit = !isLocked && docState.valid;
-      btn.disabled = !canSubmit;
-      btn.classList.toggle("opacity-50", !canSubmit);
+      const isLocked = currentShop ? (currentShop.plan_status === "TRIAL" && Number(currentShop.jobs_used) >= Number(currentShop.job_limit)) || currentShop.plan_status === "EXPIRED" : false;
+      const btn = document.getElementById("submitJobBtn"); const canSubmit = !isLocked && docState.valid;
+      btn.disabled = !canSubmit; btn.classList.toggle("opacity-50", !canSubmit);
     }
-
     function resetCustomerFormAfterSubmit() {
-      rawPageCanvases = []; cleanPageDataUrls = [];
-      docState = { fileName: "", pages: 0, valid: false };
-      document.getElementById("custName").value = "";
-      document.getElementById("galleryInput").value = "";
-      document.getElementById("fileInput").value = "";
-      document.getElementById("phonePeUtrInput").value = "";
-      document.getElementById("copiesInput").value = "1";
-      document.getElementById("pageRangeInput").value = "ALL";
-      document.getElementById("progressWrap").classList.add("hidden");
-      document.getElementById("progressBar").style.width = "0%";
-      document.getElementById("progressPercent").textContent = "0%";
-      document.getElementById("metaFileName").classList.add("hidden");
-      document.getElementById("metaFileName").textContent = "";
-      document.getElementById("metaPages").textContent = "";
-      document.getElementById("downloadPdfBtn").disabled = true;
+      rawPageCanvases = []; cleanPageDataUrls = []; docState = { fileName: "", pages: 0, valid: false };
+      ["custName", "galleryInput", "fileInput", "phonePeUtrInput"].forEach(id => (document.getElementById(id).value = ""));
+      document.getElementById("copiesInput").value = "1"; document.getElementById("pageRangeInput").value = "ALL";
+      document.getElementById("progressWrap").classList.add("hidden"); document.getElementById("metaFileName").classList.add("hidden");
+      document.getElementById("metaPages").textContent = ""; document.getElementById("downloadPdfBtn").disabled = true;
       document.getElementById("previewContainer").innerHTML = "Upload a dark or blurry photo/PDF to auto-clean.";
       recalcPrice(); syncSubmitButtonState();
     }
-
-    function applyPricingToUI() {
-      document.getElementById("lblBwRate").textContent = pricing.bw_rate;
-      document.getElementById("lblColorRate").textContent = pricing.color_rate;
-      document.getElementById("lblLegalExtra").textContent = pricing.legal_extra;
-      document.getElementById("lblDoubleDisc").textContent = pricing.double_discount_pct;
-      document.getElementById("cfgBwRate").value = pricing.bw_rate;
-      document.getElementById("cfgColorRate").value = pricing.color_rate;
-      document.getElementById("cfgLegalExtra").value = pricing.legal_extra;
-      document.getElementById("cfgDoubleDisc").value = pricing.double_discount_pct;
-      recalcPrice();
-    }
-
-    async function loadPricingForShop(shopId) {
-      const cleanId = String(shopId || "").trim().toUpperCase();
-      if (!cleanId) return;
-      const cached = localStorage.getItem(`soumya_pricing_${cleanId}`);
-      if (cached) { pricing = { ...pricing, ...JSON.parse(cached) }; applyPricingToUI(); }
-      try {
-        const res = await callBackend({ action: "GET_PRICING", shop_id: cleanId });
-        if (res.success && res.pricing) {
-          pricing = { ...pricing, ...res.pricing };
-          localStorage.setItem(`soumya_pricing_${cleanId}`, JSON.stringify(pricing));
-          applyPricingToUI();
-        }
-      } catch (_) {}
-    }
-
-    async function savePricingSettings(e) {
-      e.preventDefault();
-      if (!currentShop) return;
-      const btn = document.getElementById("savePricingBtn");
-      btn.disabled = true; btn.textContent = "Saving...";
-      const nextPricing = {
-        bw_rate: Math.max(0, Number(document.getElementById("cfgBwRate").value) || 0),
-        color_rate: Math.max(0, Number(document.getElementById("cfgColorRate").value) || 0),
-        legal_extra: Math.max(0, Number(document.getElementById("cfgLegalExtra").value) || 0),
-        double_discount_pct: Math.min(90, Math.max(0, Number(document.getElementById("cfgDoubleDisc").value) || 0))
-      };
-      try {
-        const res = await callBackend({ action: "SAVE_PRICING", shop_id: currentShop.shop_id, ...nextPricing });
-        pricing = nextPricing;
-        localStorage.setItem(`soumya_pricing_${currentShop.shop_id}`, JSON.stringify(pricing));
-        applyPricingToUI();
-        showAlert(res.success ? "Print rates saved to backend." : "Rates saved locally.", res.success ? "success" : "info");
-      } catch (err) {
-        pricing = nextPricing;
-        localStorage.setItem(`soumya_pricing_${currentShop.shop_id}`, JSON.stringify(pricing));
-        applyPricingToUI();
-        showAlert("Saved locally; backend error: " + err.message, "error");
-      } finally { btn.disabled = false; btn.textContent = "Save Rates"; }
-    }
-
     function showAlert(msg, type = "info") {
-      const box = document.getElementById("alertBox");
-      const inner = document.getElementById("alertInner");
+      const box = document.getElementById("alertBox"); const inner = document.getElementById("alertInner");
       const styles = { info: "bg-indigo-50 border-indigo-200 text-indigo-900", success: "bg-emerald-50 border-emerald-200 text-emerald-900", error: "bg-rose-50 border-rose-200 text-rose-900" };
       inner.className = `p-3 rounded-2xl border text-xs sm:text-sm font-medium flex items-center justify-between gap-3 ${styles[type] || styles.info}`;
-      document.getElementById("alertMessage").textContent = msg;
-      box.classList.remove("hidden");
+      document.getElementById("alertMessage").textContent = msg; box.classList.remove("hidden");
     }
-
     function hideAlert() { document.getElementById("alertBox").classList.add("hidden"); }
-
     function switchTab(tab) {
-      if (tab === "admin" && !currentShop) {
-        showAlert("Pehle Shop Login ya Register karein, tabhi Admin Counter khulega.", "error");
-        tab = "auth";
-      }
+      if (tab === "admin" && !currentShop) { showAlert("Pehle Shop Login ya Register karein.", "error"); tab = "auth"; }
       ["auth", "customer", "admin"].forEach(t => {
         document.getElementById(`view-${t}`).classList.toggle("hidden", t !== tab);
         const btn = document.getElementById(`tab-${t}`);
-        if (btn && !btn.classList.contains("hidden")) {
-          btn.className = t === tab ? "px-3 py-2 rounded-xl text-xs font-semibold bg-indigo-600 text-white" : "px-3 py-2 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-white";
-        }
+        if (btn && !btn.classList.contains("hidden")) btn.className = t === tab ? "px-3 py-2 rounded-xl text-xs font-semibold bg-indigo-600 text-white" : "px-3 py-2 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-white";
       });
-      if (tab === "admin" && currentShop) {
-        renderAdminHeader(); renderCounterQr(); loadPricingForShop(currentShop.shop_id); loadJobs(); startAdminAutoSync();
-      } else {
-        stopAdminAutoSync();
-      }
+      if (tab === "admin" && currentShop) { renderAdminHeader(); renderCounterQr(); loadSettingsForShop(currentShop.shop_id); loadJobs(); startAdminAutoSync(); }
+      else stopAdminAutoSync();
     }
-
     function setAuthMode(mode) {
       const isLogin = mode === "login";
-      document.getElementById("loginForm").classList.toggle("hidden", !isLogin);
-      document.getElementById("registerForm").classList.toggle("hidden", isLogin);
+      document.getElementById("loginForm").classList.toggle("hidden", !isLogin); document.getElementById("registerForm").classList.toggle("hidden", isLogin);
       document.getElementById("authModeLogin").className = isLogin ? "flex-1 py-2.5 rounded-xl text-sm font-semibold bg-white shadow-sm" : "flex-1 py-2.5 rounded-xl text-sm font-semibold text-slate-600";
       document.getElementById("authModeRegister").className = !isLogin ? "flex-1 py-2.5 rounded-xl text-sm font-semibold bg-white shadow-sm" : "flex-1 py-2.5 rounded-xl text-sm font-semibold text-slate-600";
     }
-
     function renderAdminHeader() {
       if (!currentShop) return;
       document.getElementById("adminShopTitle").textContent = `${currentShop.shop_name} (${currentShop.shop_id})`;
       document.getElementById("adminShopMeta").textContent = `Owner: ${currentShop.owner_name || "N/A"} • Phone: ${currentShop.phone || "N/A"} • Plan: ${currentShop.plan_status} (${currentShop.jobs_used}/${currentShop.job_limit} jobs)`;
       updatePrinterStatusLine();
     }
-
     function updateShopUI() {
       const badge = document.getElementById("shopBadge"); const logoutBtn = document.getElementById("logoutBtn");
       const adminTab = document.getElementById("tab-admin"); const authTab = document.getElementById("tab-auth");
       const upgradeBtn = document.getElementById("headerUpgradeBtn"); const lockBanner = document.getElementById("lockBanner");
-      if (!currentShop) {
-        badge.classList.add("hidden"); logoutBtn.classList.add("hidden"); adminTab.classList.add("hidden");
-        upgradeBtn.classList.add("hidden"); authTab.classList.remove("hidden"); lockBanner.classList.add("hidden");
-        syncSubmitButtonState(); return;
-      }
-      badge.classList.remove("hidden"); logoutBtn.classList.remove("hidden"); adminTab.classList.remove("hidden");
-      upgradeBtn.classList.remove("hidden"); authTab.classList.add("hidden");
-      document.getElementById("shopIdText").textContent = currentShop.shop_id;
-      document.getElementById("planBadge").textContent = currentShop.plan_status;
-      document.getElementById("trialCounterText").textContent = `${currentShop.jobs_used}/${currentShop.job_limit} jobs`;
-      document.getElementById("custShopId").value = currentShop.shop_id;
+      if (!currentShop) { badge.classList.add("hidden"); logoutBtn.classList.add("hidden"); adminTab.classList.add("hidden"); upgradeBtn.classList.add("hidden"); authTab.classList.remove("hidden"); lockBanner.classList.add("hidden"); syncSubmitButtonState(); return; }
+      badge.classList.remove("hidden"); logoutBtn.classList.remove("hidden"); adminTab.classList.remove("hidden"); upgradeBtn.classList.remove("hidden"); authTab.classList.add("hidden");
+      document.getElementById("shopIdText").textContent = currentShop.shop_id; document.getElementById("planBadge").textContent = currentShop.plan_status;
+      document.getElementById("trialCounterText").textContent = `${currentShop.jobs_used}/${currentShop.job_limit} jobs`; document.getElementById("custShopId").value = currentShop.shop_id;
       renderAdminHeader();
       const isLocked = (currentShop.plan_status === "TRIAL" && Number(currentShop.jobs_used) >= Number(currentShop.job_limit)) || currentShop.plan_status === "EXPIRED";
-      lockBanner.classList.toggle("hidden", !isLocked);
-      syncSubmitButtonState();
-      localStorage.setItem("soumya_kiosk_shop", JSON.stringify(currentShop));
+      lockBanner.classList.toggle("hidden", !isLocked); syncSubmitButtonState(); localStorage.setItem("soumya_kiosk_shop", JSON.stringify(currentShop));
     }
-
     async function handleRegister(e) {
-      e.preventDefault();
-      const btn = document.getElementById("registerBtn"); btn.disabled = true; btn.textContent = "Registering...";
+      e.preventDefault(); const btn = document.getElementById("registerBtn"); btn.disabled = true;
       try {
         const res = await callBackend({ action: "REGISTER_SHOP", shop_name: document.getElementById("regShopName").value.trim(), owner_name: document.getElementById("regOwnerName").value.trim(), phone: document.getElementById("regPhone").value.trim(), password: document.getElementById("regPassword").value });
         if (!res.success) return showAlert(res.error || "Registration failed", "error");
         currentShop = res.shop; updateShopUI(); showAlert(`Shop registered! ID: ${currentShop.shop_id}`, "success"); switchTab("admin");
-      } catch (err) { showAlert("Network error: " + err.message, "error"); }
-      finally { btn.disabled = false; btn.textContent = "Create Shop & Start 10-Job Trial"; }
+      } catch (err) { showAlert("Network error: " + err.message, "error"); } finally { btn.disabled = false; }
     }
-
     async function handleLogin(e) {
-      e.preventDefault();
-      const btn = document.getElementById("loginBtn"); btn.disabled = true; btn.textContent = "Logging in...";
+      e.preventDefault(); const btn = document.getElementById("loginBtn"); btn.disabled = true;
       try {
         const res = await callBackend({ action: "LOGIN_SHOP", phone: document.getElementById("loginPhone").value.trim(), password: document.getElementById("loginPassword").value });
         if (!res.success) return showAlert(res.error || "Login failed", "error");
         currentShop = res.shop; updateShopUI(); showAlert(`Welcome back, ${currentShop.shop_name}!`, "success"); switchTab("admin");
-      } catch (err) { showAlert("Network error: " + err.message, "error"); }
-      finally { btn.disabled = false; btn.textContent = "Login to Admin Counter"; }
+      } catch (err) { showAlert("Network error: " + err.message, "error"); } finally { btn.disabled = false; }
     }
-
-    function logoutShop() {
-      stopAdminAutoSync(); currentShop = null; jobsCache = [];
-      localStorage.removeItem("soumya_kiosk_shop"); updateShopUI(); setAuthMode("login"); switchTab("auth");
-      showAlert("Logged out successfully.", "info");
-    }
-
-    function openCustomerPortalForShop() {
-      if (!currentShop) return;
-      document.getElementById("custShopId").value = currentShop.shop_id;
-      loadPricingForShop(currentShop.shop_id); switchTab("customer");
-    }
-
+    function logoutShop() { stopAdminAutoSync(); currentShop = null; jobsCache = []; localStorage.removeItem("soumya_kiosk_shop"); updateShopUI(); setAuthMode("login"); switchTab("auth"); }
+    function openCustomerPortalForShop() { if (!currentShop) return; document.getElementById("custShopId").value = currentShop.shop_id; loadSettingsForShop(currentShop.shop_id); switchTab("customer"); }
     function syncCustomerShop(shopId) {
-      const clean = (shopId || "").trim().toUpperCase();
-      document.getElementById("custShopId").value = clean;
-      loadPricingForShop(clean);
+      const clean = (shopId || "").trim().toUpperCase(); document.getElementById("custShopId").value = clean; loadSettingsForShop(clean);
       if (currentShop && currentShop.shop_id === clean) return;
-      callBackend({ action: "GET_SHOP_INFO", shop_id: clean }).then(res => {
-        if (res.success && res.shop) {
-          document.getElementById("lockBanner").classList.toggle("hidden", !res.shop.is_locked);
-          document.getElementById("submitJobBtn").disabled = res.shop.is_locked || !docState.valid;
-        }
-      }).catch(() => {});
+      callBackend({ action: "GET_SHOP_INFO", shop_id: clean }).then(res => { if (res.success && res.shop) { document.getElementById("lockBanner").classList.toggle("hidden", !res.shop.is_locked); document.getElementById("submitJobBtn").disabled = res.shop.is_locked || !docState.valid; } }).catch(() => {});
     }
-
-    function setScanMode(mode) {
-      scanMode = mode;
-      ["DOC_SCAN", "BRIGHT_COLOR", "SHARP_BW"].forEach(m => {
-        const el = document.getElementById(`scan-${m}`);
-        el.className = m === mode ? "py-2 rounded-xl border-2 border-indigo-600 bg-indigo-50 text-indigo-700 text-[11px] font-bold" : "py-2 rounded-xl border border-slate-200 text-[11px] font-bold";
-      });
-      processPagesForCleanPdf();
-    }
-
-    function setOption(group, val) {
-      printOpts[group] = val;
-      const map = { color: ["BW", "COLOR"], paper: ["A4", "LEGAL"], sides: ["SINGLE", "DOUBLE"] };
-      map[group].forEach(item => {
-        const el = document.getElementById(`opt-${group}-${item}`);
-        el.className = item === val ? "touch-btn rounded-2xl border-2 border-indigo-600 bg-indigo-50 text-indigo-700 font-bold text-xs" : "touch-btn rounded-2xl border border-slate-200 font-bold text-xs";
-      });
-      if (group === "color" && val === "BW") setScanMode("SHARP_BW");
-      recalcPrice();
-    }
-
+    function setScanMode(mode) { scanMode = mode; ["DOC_SCAN", "BRIGHT_COLOR", "SHARP_BW"].forEach(m => { document.getElementById(`scan-${m}`).className = m === mode ? "py-2 rounded-xl border-2 border-indigo-600 bg-indigo-50 text-indigo-700 text-[11px] font-bold" : "py-2 rounded-xl border border-slate-200 text-[11px] font-bold"; }); processPagesForCleanPdf(); }
+    function setOption(group, val) { printOpts[group] = val; const map = { color: ["BW", "COLOR"], paper: ["A4", "LEGAL"], sides: ["SINGLE", "DOUBLE"] }; map[group].forEach(item => { document.getElementById(`opt-${group}-${item}`).className = item === val ? "touch-btn rounded-2xl border-2 border-indigo-600 bg-indigo-50 text-indigo-700 font-bold text-xs" : "touch-btn rounded-2xl border border-slate-200 font-bold text-xs"; }); if (group === "color" && val === "BW") setScanMode("SHARP_BW"); recalcPrice(); }
     function parsePageRange(rangeStr, totalPages) {
-      const clean = (rangeStr || "ALL").trim().toUpperCase();
-      if (!clean || clean === "ALL") return totalPages;
-      const pages = new Set();
-      clean.split(",").forEach(part => {
-        const p = part.trim();
-        if (p.includes("-")) {
-          const [a, b] = p.split("-").map(Number);
-          if (a && b && a <= b) for (let i = Math.max(1, a); i <= Math.min(totalPages, b); i++) pages.add(i);
-        } else { const n = Number(p); if (n >= 1 && n <= totalPages) pages.add(n); }
-      });
+      const clean = (rangeStr || "ALL").trim().toUpperCase(); if (!clean || clean === "ALL") return totalPages;
+      const pages = new Set(); clean.split(",").forEach(part => { const p = part.trim(); if (p.includes("-")) { const [a, b] = p.split("-").map(Number); if (a && b && a <= b) for (let i = Math.max(1, a); i <= Math.min(totalPages, b); i++) pages.add(i); } else { const n = Number(p); if (n >= 1 && n <= totalPages) pages.add(n); } });
       return pages.size || totalPages;
     }
-
-    function recalcPrice() {
-      const copies = Math.max(1, Number(document.getElementById("copiesInput").value) || 1);
-      const effectivePages = docState.pages ? parsePageRange(document.getElementById("pageRangeInput").value, docState.pages) : 0;
-      let rate = printOpts.color === "COLOR" ? pricing.color_rate : pricing.bw_rate;
-      if (printOpts.paper === "LEGAL") rate += pricing.legal_extra;
-      let subtotal = effectivePages * rate * copies;
-      if (printOpts.sides === "DOUBLE") subtotal = Math.ceil(subtotal * (1 - pricing.double_discount_pct / 100));
-      document.getElementById("summaryPages").textContent = effectivePages;
-      document.getElementById("totalPrice").textContent = subtotal;
-    }
-
     function enhanceCanvas_(srcCanvas, enabled, mode) {
-      const out = document.createElement("canvas");
-      const maxW = 1400; const scale = srcCanvas.width > maxW ? maxW / srcCanvas.width : 1;
-      out.width = Math.round(srcCanvas.width * scale); out.height = Math.round(srcCanvas.height * scale);
-      const ctx = out.getContext("2d");
+      const out = document.createElement("canvas"); const maxW = 1400; const scale = srcCanvas.width > maxW ? maxW / srcCanvas.width : 1;
+      out.width = Math.round(srcCanvas.width * scale); out.height = Math.round(srcCanvas.height * scale); const ctx = out.getContext("2d");
       if (!enabled) { ctx.drawImage(srcCanvas, 0, 0, out.width, out.height); return out; }
-      if (mode === "SHARP_BW") ctx.filter = "grayscale(100%) contrast(185%) brightness(122%)";
-      else if (mode === "BRIGHT_COLOR") ctx.filter = "contrast(140%) brightness(118%) saturate(125%)";
-      else ctx.filter = "contrast(160%) brightness(120%) saturate(105%)";
+      if (mode === "SHARP_BW") ctx.filter = "grayscale(100%) contrast(185%) brightness(122%)"; else if (mode === "BRIGHT_COLOR") ctx.filter = "contrast(140%) brightness(118%) saturate(125%)"; else ctx.filter = "contrast(160%) brightness(120%) saturate(105%)";
       ctx.drawImage(srcCanvas, 0, 0, out.width, out.height); ctx.filter = "none";
       const imgData = ctx.getImageData(0, 0, out.width, out.height); const d = imgData.data;
-      for (let i = 0; i < d.length; i += 4) {
-        const lum = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
-        if (mode === "SHARP_BW") { const v = lum > 165 ? 255 : Math.max(0, (lum - 55) * 1.65); d[i] = d[i + 1] = d[i + 2] = v; }
-        else if (lum > 215) { d[i] = d[i + 1] = d[i + 2] = 255; }
-      }
+      for (let i = 0; i < d.length; i += 4) { const lum = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]; if (mode === "SHARP_BW") { const v = lum > 165 ? 255 : Math.max(0, (lum - 55) * 1.65); d[i] = d[i + 1] = d[i + 2] = v; } else if (lum > 215) { d[i] = d[i + 1] = d[i + 2] = 255; } }
       ctx.putImageData(imgData, 0, 0); return out;
     }
-
     async function processPagesForCleanPdf() {
-      if (!rawPageCanvases.length) return;
-      const enabled = document.getElementById("aiCleanToggle").checked; cleanPageDataUrls = [];
+      if (!rawPageCanvases.length) return; const enabled = document.getElementById("aiCleanToggle").checked; cleanPageDataUrls = [];
       const preview = document.getElementById("previewContainer"); preview.innerHTML = "";
-      rawPageCanvases.forEach((rawCanvas, idx) => {
-        const cleanCanvas = enhanceCanvas_(rawCanvas, enabled, scanMode);
-        const dataUrl = cleanCanvas.toDataURL("image/jpeg", 0.9);
-        cleanPageDataUrls.push({ dataUrl, width: cleanCanvas.width, height: cleanCanvas.height });
-        if (idx === 0) { const img = document.createElement("img"); img.src = dataUrl; img.className = "max-h-52 rounded-xl shadow object-contain"; preview.appendChild(img); }
-      });
+      rawPageCanvases.forEach((rawCanvas, idx) => { const cleanCanvas = enhanceCanvas_(rawCanvas, enabled, scanMode); const dataUrl = cleanCanvas.toDataURL("image/jpeg", 0.9); cleanPageDataUrls.push({ dataUrl, width: cleanCanvas.width, height: cleanCanvas.height }); if (idx === 0) { const img = document.createElement("img"); img.src = dataUrl; img.className = "max-h-52 rounded-xl shadow object-contain"; preview.appendChild(img); } });
       document.getElementById("downloadPdfBtn").disabled = cleanPageDataUrls.length === 0;
     }
-
     function downloadCleanPdf() {
-      if (!cleanPageDataUrls.length || !window.jspdf?.jsPDF) return;
-      const { jsPDF } = window.jspdf; const isLegal = printOpts.paper === "LEGAL";
+      if (!cleanPageDataUrls.length || !window.jspdf?.jsPDF) return; const { jsPDF } = window.jspdf; const isLegal = printOpts.paper === "LEGAL";
       const pdf = new jsPDF({ unit: "pt", format: isLegal ? "legal" : "a4" });
-      cleanPageDataUrls.forEach((p, i) => {
-        if (i > 0) pdf.addPage(isLegal ? "legal" : "a4");
-        const pw = pdf.internal.pageSize.getWidth(); const ph = pdf.internal.pageSize.getHeight();
-        const ratio = Math.min(pw / p.width, ph / p.height);
-        pdf.addImage(p.dataUrl, "JPEG", (pw - p.width * ratio) / 2, (ph - p.height * ratio) / 2, p.width * ratio, p.height * ratio);
-      });
+      cleanPageDataUrls.forEach((p, i) => { if (i > 0) pdf.addPage(isLegal ? "legal" : "a4"); const pw = pdf.internal.pageSize.getWidth(); const ph = pdf.internal.pageSize.getHeight(); const ratio = Math.min(pw / p.width, ph / p.height); pdf.addImage(p.dataUrl, "JPEG", (pw - p.width * ratio) / 2, (ph - p.height * ratio) / 2, p.width * ratio, p.height * ratio); });
       pdf.save(`${(docState.fileName || "document").replace(/\.[^.]+$/, "")}-CLEAN.pdf`);
     }
-
     async function handleFileSelect(e) {
       const file = e.target.files[0]; if (!file) return;
       const allowed = ["application/pdf", "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "image/jpeg", "image/png"];
       if (!allowed.includes(file.type) && !file.name.match(/\.(pdf|docx|jpg|jpeg|png)$/i)) return showAlert("Only PDF, DOCX, JPG, and PNG files are allowed.", "error");
       if (file.size > 25 * 1024 * 1024) return showAlert("File size exceeds 25 MB limit.", "error");
-      const progressWrap = document.getElementById("progressWrap"); progressWrap.classList.remove("hidden");
-      document.getElementById("progressBar").style.width = "30%"; document.getElementById("progressPercent").textContent = "30%"; document.getElementById("progressLabel").textContent = "AI scanning pages...";
-      rawPageCanvases = []; const baseName = file.name.replace(/\.[^.]+$/, "");
+      document.getElementById("progressWrap").classList.remove("hidden"); rawPageCanvases = []; const baseName = file.name.replace(/\.[^.]+$/, "");
       docState = { fileName: `${baseName}-CLEAN.pdf`, pages: 1, valid: true };
       if (file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf")) {
-        const pdf = await pdfjsLib.getDocument({ data: await file.arrayBuffer() }).promise;
-        const maxPages = Math.min(pdf.numPages, 25);
-        for (let p = 1; p <= maxPages; p++) {
-          const page = await pdf.getPage(p); const viewport = page.getViewport({ scale: 1.5 });
-          const c = document.createElement("canvas"); c.width = viewport.width; c.height = viewport.height;
-          await page.render({ canvasContext: c.getContext("2d"), viewport }).promise; rawPageCanvases.push(c);
-        }
+        const pdf = await pdfjsLib.getDocument({ data: await file.arrayBuffer() }).promise; const maxPages = Math.min(pdf.numPages, 25);
+        for (let p = 1; p <= maxPages; p++) { const page = await pdf.getPage(p); const viewport = page.getViewport({ scale: 1.5 }); const c = document.createElement("canvas"); c.width = viewport.width; c.height = viewport.height; await page.render({ canvasContext: c.getContext("2d"), viewport }).promise; rawPageCanvases.push(c); }
         docState.pages = pdf.numPages;
       } else if (file.type.startsWith("image/") || file.name.match(/\.(jpg|jpeg|png)$/i)) {
-        const img = new Image(); img.src = URL.createObjectURL(file);
-        await new Promise((res, rej) => { img.onload = res; img.onerror = rej; });
-        const c = document.createElement("canvas"); c.width = img.naturalWidth; c.height = img.naturalHeight;
-        c.getContext("2d").drawImage(img, 0, 0); rawPageCanvases.push(c); docState.pages = 1;
-      } else {
-        document.getElementById("previewContainer").innerHTML = `<div class="p-3"><p class="font-bold text-slate-700">${file.name}</p><p class="text-[11px] mt-1">DOCX ready</p></div>`;
-        docState.fileName = file.name;
-      }
+        const img = new Image(); img.src = URL.createObjectURL(file); await new Promise((res, rej) => { img.onload = res; img.onerror = rej; });
+        const c = document.createElement("canvas"); c.width = img.naturalWidth; c.height = img.naturalHeight; c.getContext("2d").drawImage(img, 0, 0); rawPageCanvases.push(c); docState.pages = 1;
+      } else { document.getElementById("previewContainer").innerHTML = `<div class="p-3"><p class="font-bold text-slate-700">${file.name}</p></div>`; docState.fileName = file.name; }
       await processPagesForCleanPdf();
-      document.getElementById("progressBar").style.width = "100%"; document.getElementById("progressPercent").textContent = "100%"; document.getElementById("progressLabel").textContent = "Clean PDF ready";
       const nameEl = document.getElementById("metaFileName"); nameEl.textContent = docState.fileName; nameEl.classList.remove("hidden");
-      document.getElementById("metaPages").textContent = `${docState.pages} pg`;
-      recalcPrice(); syncSubmitButtonState(); e.target.value = "";
+      document.getElementById("metaPages").textContent = `${docState.pages} pg`; recalcPrice(); syncSubmitButtonState(); e.target.value = "";
     }
-
     async function confirmAndSubmitJob() {
-      const shopId = (document.getElementById("custShopId").value || currentShop?.shop_id || "").trim().toUpperCase();
-      if (!shopId || !docState.valid) return;
-      const copies = Math.max(1, Number(document.getElementById("copiesInput").value) || 1);
-      const pages = Number(document.getElementById("summaryPages").textContent) || 1;
-      const amount = Number(document.getElementById("totalPrice").textContent) || 0;
-      const payRef = selectedPayMode === "PHONEPE" ? document.getElementById("phonePeUtrInput").value.trim() : "";
-
-      const btn = document.getElementById("confirmPaySubmitBtn");
-      btn.disabled = true; btn.textContent = "Submitting...";
+      const shopId = (document.getElementById("custShopId").value || currentShop?.shop_id || "").trim().toUpperCase(); if (!shopId || !docState.valid) return;
+      const copies = Math.max(1, Number(document.getElementById("copiesInput").value) || 1); const pages = Number(document.getElementById("summaryPages").textContent) || 1;
+      const amount = Number(document.getElementById("totalPrice").textContent) || 0; const payRef = selectedPayMode === "PHONEPE" ? document.getElementById("phonePeUtrInput").value.trim() : "";
+      const btn = document.getElementById("confirmPaySubmitBtn"); btn.disabled = true;
       try {
-        const res = await callBackend({
-          action: "CREATE_JOB", shop_id: shopId,
-          customer_name: document.getElementById("custName").value.trim() || "Walk-in",
-          file_name: docState.fileName, pages, color: printOpts.color, paper: printOpts.paper,
-          sides: printOpts.sides, copies, amount, payment_mode: selectedPayMode, payment_ref: payRef
-        });
-        if (!res.success) {
-          closeCustomerPayModal();
-          if (res.code === "TRIAL_EXPIRED" || res.code === "PLAN_EXPIRED") { document.getElementById("lockBanner").classList.remove("hidden"); openPaymentModal(); }
-          showAlert(res.error || "Could not create print job", "error"); syncSubmitButtonState(); return;
-        }
-        closeCustomerPayModal();
-        document.getElementById("jobReceiptCard").classList.remove("hidden");
-        document.getElementById("receiptStatusBadge").textContent = res.status || "PAYMENT_PENDING";
-        document.getElementById("createdJobId").textContent = res.job_id;
-        const qrBox = document.getElementById("jobQrBox"); qrBox.innerHTML = "";
-        new QRCode(qrBox, { text: `${shopId}:${res.job_id}`, width: 140, height: 140 });
+        const res = await callBackend({ action: "CREATE_JOB", shop_id: shopId, customer_name: document.getElementById("custName").value.trim() || "Walk-in", file_name: docState.fileName, pages, color: printOpts.color, paper: printOpts.paper, sides: printOpts.sides, copies, amount, payment_mode: selectedPayMode, payment_ref: payRef });
+        if (!res.success) { closeCustomerPayModal(); if (res.code === "TRIAL_EXPIRED" || res.code === "PLAN_EXPIRED") { document.getElementById("lockBanner").classList.remove("hidden"); openPaymentModal(); } showAlert(res.error || "Failed", "error"); syncSubmitButtonState(); return; }
+        closeCustomerPayModal(); document.getElementById("jobReceiptCard").classList.remove("hidden"); document.getElementById("receiptStatusBadge").textContent = res.status || "PAYMENT_PENDING";
+        document.getElementById("createdJobId").textContent = res.job_id; const qrBox = document.getElementById("jobQrBox"); qrBox.innerHTML = ""; new QRCode(qrBox, { text: `${shopId}:${res.job_id}`, width: 140, height: 140 });
         if (currentShop && currentShop.shop_id === shopId) { currentShop.jobs_used = Number(currentShop.jobs_used) + 1; updateShopUI(); }
-        resetCustomerFormAfterSubmit();
-        showAlert(`Submitted successfully! Job ${res.job_id} (${selectedPayMode} • ₹${amount}).`, "success");
-      } catch (err) { showAlert("Network error: " + err.message, "error"); syncSubmitButtonState(); }
-      finally { btn.disabled = false; btn.textContent = "Submit"; }
+        resetCustomerFormAfterSubmit(); showAlert(`Submitted successfully! Job ${res.job_id} (${selectedPayMode} • ₹${amount}).`, "success");
+      } catch (err) { showAlert("Network error: " + err.message, "error"); syncSubmitButtonState(); } finally { btn.disabled = false; }
     }
-
-    function renderCounterQr() {
-      if (!currentShop) return;
-      const url = `${window.location.origin}${window.location.pathname}?shop=${encodeURIComponent(currentShop.shop_id)}`;
-      document.getElementById("counterQrUrl").textContent = url;
-      const box = document.getElementById("counterQrBox"); box.innerHTML = "";
-      new QRCode(box, { text: url, width: 180, height: 180 });
-    }
-
-    function downloadCounterQr() {
-      const canvas = document.querySelector("#counterQrBox canvas"); if (!canvas) return;
-      const a = document.createElement("a"); a.href = canvas.toDataURL("image/png"); a.download = `${currentShop?.shop_id || "kiosk"}-qr.png`; a.click();
-    }
-
-    function setFilter(filter) {
-      currentFilter = filter;
-      document.querySelectorAll(".filter-btn").forEach(btn => {
-        btn.className = btn.dataset.filter === filter ? "filter-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-900 text-white" : "filter-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700";
-      });
-      renderJobsTable();
-    }
-
+    function renderCounterQr() { if (!currentShop) return; const url = `${window.location.origin}${window.location.pathname}?shop=${encodeURIComponent(currentShop.shop_id)}`; document.getElementById("counterQrUrl").textContent = url; const box = document.getElementById("counterQrBox"); box.innerHTML = ""; new QRCode(box, { text: url, width: 180, height: 180 }); }
+    function downloadCounterQr() { const canvas = document.querySelector("#counterQrBox canvas"); if (!canvas) return; const a = document.createElement("a"); a.href = canvas.toDataURL("image/png"); a.download = `${currentShop?.shop_id || "kiosk"}-qr.png`; a.click(); }
+    function setFilter(filter) { currentFilter = filter; document.querySelectorAll(".filter-btn").forEach(btn => { btn.className = btn.dataset.filter === filter ? "filter-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-900 text-white" : "filter-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700"; }); renderJobsTable(); }
     async function loadJobs(silent = false) {
-      if (!currentShop || isSyncingJobs) return;
-      isSyncingJobs = true;
-      try {
-        if (!silent) await detectPcPrinters(false);
-        const res = await callBackend({ action: "GET_JOBS", shop_id: currentShop.shop_id });
-        if (res.success) {
-          jobsCache = res.jobs || [];
-          updateKPIs();
-          renderDaywiseHisab();
-          renderJobsTable();
-          const t = new Date().toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
-          document.getElementById("liveSyncStatus").textContent = `Live sync: every 5 sec • Last: ${t}`;
-        }
-      } catch (err) {
-        if (!silent) showAlert("Failed to load jobs: " + err.message, "error");
-      } finally { isSyncingJobs = false; }
+      if (!currentShop || isSyncingJobs) return; isSyncingJobs = true;
+      try { if (!silent) await detectPcPrinters(false); const res = await callBackend({ action: "GET_JOBS", shop_id: currentShop.shop_id }); if (res.success) { jobsCache = res.jobs || []; updateKPIs(); renderDaywiseHisab(); renderJobsTable(); document.getElementById("liveSyncStatus").textContent = `Live sync: every 5 sec • Last: ${new Date().toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", second: "2-digit" })}`; } }
+      catch (err) { if (!silent) showAlert("Failed to load jobs: " + err.message, "error"); } finally { isSyncingJobs = false; }
     }
-
-    function renderDaywiseHisab() {
-      const map = new Map();
-      jobsCache.forEach(j => {
-        if (j.status === "DISAPPROVED" || j.status === "CANCELLED") return;
-        const day = String(j.created_at || "").slice(0, 10) || "Today";
-        if (!map.has(day)) map.set(day, { day, jobs: 0, pages: 0, cash: 0, phonepe: 0, total: 0 });
-        const row = map.get(day);
-        const amt = Number(j.amount) || 0;
-        const pgs = (Number(j.pages) || 1) * (Number(j.copies) || 1);
-        row.jobs += 1; row.pages += pgs;
-        if (String(j.payment_mode || "CASH").toUpperCase() === "PHONEPE") row.phonepe += amt;
-        else row.cash += amt;
-        row.total += amt;
-      });
-      const tbody = document.getElementById("daywiseHisabBody");
-      const list = Array.from(map.values()).sort((a, b) => b.day.localeCompare(a.day));
-      if (!list.length) { tbody.innerHTML = `<tr><td colspan="6" class="py-4 text-center text-slate-400">No day-wise records yet.</td></tr>`; return; }
-      tbody.innerHTML = list.map(r => `<tr><td class="py-2.5 pr-3 font-mono font-semibold">${r.day}</td><td class="py-2.5 pr-3">${r.jobs}</td><td class="py-2.5 pr-3">${r.pages}</td><td class="py-2.5 pr-3">₹${r.cash}</td><td class="py-2.5 pr-3">₹${r.phonepe}</td><td class="py-2.5 text-right font-bold">₹${r.total}</td></tr>`).join("");
-    }
-
-    function updateKPIs() {
-      const count = s => jobsCache.filter(j => j.status === s).length;
-      document.getElementById("kpiTotal").textContent = jobsCache.length;
-      document.getElementById("kpiPending").textContent = count("PAYMENT_PENDING") + count("PHONEPE_PENDING");
-      document.getElementById("kpiApproved").textContent = count("APPROVED");
-      document.getElementById("kpiPrinting").textContent = count("PRINTING");
-      document.getElementById("kpiCompleted").textContent = count("COMPLETED");
-      document.getElementById("kpiDisapproved").textContent = count("DISAPPROVED");
-    }
-
+    function updateKPIs() { const c = s => jobsCache.filter(j => j.status === s).length; document.getElementById("kpiTotal").textContent = jobsCache.length; document.getElementById("kpiPending").textContent = c("PAYMENT_PENDING") + c("PHONEPE_PENDING"); document.getElementById("kpiApproved").textContent = c("APPROVED"); document.getElementById("kpiPrinting").textContent = c("PRINTING"); document.getElementById("kpiCompleted").textContent = c("COMPLETED"); document.getElementById("kpiDisapproved").textContent = c("DISAPPROVED"); }
     function renderJobsTable() {
-      const q = (document.getElementById("searchJobs").value || "").toLowerCase();
-      const rows = jobsCache.filter(j => (currentFilter === "ALL" || j.status === currentFilter) && (!q || String(j.job_id).toLowerCase().includes(q) || String(j.file_name).toLowerCase().includes(q)));
-      const tbody = document.getElementById("jobsTableBody");
-      if (!rows.length) { tbody.innerHTML = `<tr><td colspan="5" class="py-8 text-center text-slate-400">No print jobs found.</td></tr>`; return; }
-
+      const q = (document.getElementById("searchJobs").value || "").toLowerCase(); const rows = jobsCache.filter(j => (currentFilter === "ALL" || j.status === currentFilter) && (!q || String(j.job_id).toLowerCase().includes(q) || String(j.file_name).toLowerCase().includes(q)));
+      const tbody = document.getElementById("jobsTableBody"); if (!rows.length) { tbody.innerHTML = `<tr><td colspan="5" class="py-8 text-center text-slate-400">No print jobs found.</td></tr>`; return; }
       tbody.innerHTML = rows.map(j => {
         let printerSelect = ""; let activePrinter = j.printer_name || defaultPrinterName || "No printer connected";
         if (!detectedPrinters.length) printerSelect = `<div class="text-[11px] font-semibold text-rose-600 mt-1">No printer connected</div>`;
-        else {
-          const selected = detectedPrinters.some(p => p.name === j.printer_name) ? j.printer_name : defaultPrinterName;
-          activePrinter = selected;
-          printerSelect = `<select id="printer-select-${j.job_id}" onchange="assignPrinter('${j.job_id}', this.value)" class="mt-1.5 text-xs px-2 py-1 rounded-lg border border-slate-300 bg-slate-50">${detectedPrinters.map(p => `<option value="${p.name}" ${p.name === selected ? "selected" : ""}>${p.name}${p.isDefault ? " (Default)" : ""}</option>`).join("")}</select>`;
-        }
-
+        else { const selected = detectedPrinters.some(p => p.name === j.printer_name) ? j.printer_name : defaultPrinterName; activePrinter = selected; printerSelect = `<select id="printer-select-${j.job_id}" onchange="assignPrinter('${j.job_id}', this.value)" class="mt-1.5 text-xs px-2 py-1 rounded-lg border border-slate-300 bg-slate-50">${detectedPrinters.map(p => `<option value="${p.name}" ${p.name === selected ? "selected" : ""}>${p.name}${p.isDefault ? " (Default)" : ""}</option>`).join("")}</select>`; }
         let statusBadge = `<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-slate-100">${j.status}</span>`;
         if (j.status === "PRINTING") statusBadge = `<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-indigo-100 text-indigo-800">PRINTING</span><div class="text-[11px] font-semibold text-indigo-700 mt-1">Printer: ${activePrinter}</div>`;
         else if (j.status === "DISAPPROVED") statusBadge = `<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-rose-100 text-rose-800">DISAPPROVED</span>`;
-
         const payTag = `<div class="text-[11px] font-semibold text-slate-500">${j.payment_mode || "CASH"}${j.payment_ref ? ` • ${j.payment_ref}` : ""}</div>`;
-        let actionButtons = "";
-        if (j.status === "PAYMENT_PENDING" || j.status === "PHONEPE_PENDING") {
-          actionButtons = `<button onclick="approveCashWithPrinter('${j.job_id}')" class="px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-semibold">Approve Payment</button><button onclick="changeStatus('${j.job_id}','DISAPPROVED')" class="px-2.5 py-1.5 rounded-lg bg-amber-100 text-amber-800 text-xs font-semibold">Disapprove</button>`;
-        } else if (j.status === "APPROVED") {
-          actionButtons = `<button onclick="startPrintJob('${j.job_id}')" class="px-3 py-1.5 rounded-lg bg-indigo-600 text-white text-xs font-semibold">Start Print</button><button onclick="changeStatus('${j.job_id}','DISAPPROVED')" class="px-2.5 py-1.5 rounded-lg bg-amber-100 text-amber-800 text-xs font-semibold">Disapprove</button>`;
-        } else if (j.status === "PRINTING") actionButtons = `<button onclick="changeStatus('${j.job_id}','COMPLETED')" class="px-3 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-semibold">Complete</button>`;
-        else actionButtons = `<span class="text-xs text-slate-500 font-semibold">${j.status}</span>`;
-
+        let actionButtons = (j.status === "PAYMENT_PENDING" || j.status === "PHONEPE_PENDING") ? `<button onclick="approveCashWithPrinter('${j.job_id}')" class="px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-semibold">Approve Payment</button><button onclick="changeStatus('${j.job_id}','DISAPPROVED')" class="px-2.5 py-1.5 rounded-lg bg-amber-100 text-amber-800 text-xs font-semibold">Disapprove</button>` : j.status === "APPROVED" ? `<button onclick="startPrintJob('${j.job_id}')" class="px-3 py-1.5 rounded-lg bg-indigo-600 text-white text-xs font-semibold">Start Print</button><button onclick="changeStatus('${j.job_id}','DISAPPROVED')" class="px-2.5 py-1.5 rounded-lg bg-amber-100 text-amber-800 text-xs font-semibold">Disapprove</button>` : j.status === "PRINTING" ? `<button onclick="changeStatus('${j.job_id}','COMPLETED')" class="px-3 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-semibold">Complete</button>` : `<span class="text-xs text-slate-500 font-semibold">${j.status}</span>`;
         const deleteBtn = `<button onclick="deleteJobRow('${j.job_id}')" class="px-2.5 py-1.5 rounded-lg bg-rose-600 text-white text-xs font-semibold">Delete</button>`;
         return `<tr><td class="py-3 pr-3 font-mono font-bold text-indigo-700">${j.job_id}</td><td class="py-3 pr-3"><div class="font-semibold text-slate-800">${j.file_name}</div><div class="text-xs text-slate-500">${j.pages}p • ${j.color} • ${j.paper} • ${j.sides} • x${j.copies}</div>${printerSelect}</td><td class="py-3 pr-3 font-semibold">₹${j.amount}${payTag}</td><td class="py-3 pr-3">${statusBadge}</td><td class="py-3 text-right space-x-1 whitespace-nowrap">${actionButtons} ${deleteBtn}</td></tr>`;
       }).join("");
     }
-
-    async function assignPrinter(jobId, printerName) {
-      if (!currentShop) return;
-      try { const res = await callBackend({ action: "ASSIGN_PRINTER", shop_id: currentShop.shop_id, job_id: jobId, printer_name: printerName }); if (res.success) { showAlert(`${jobId} assigned to ${printerName}`, "success"); loadJobs(); } }
-      catch (err) { showAlert("Printer assign error: " + err.message, "error"); }
-    }
-
-    async function approveCashWithPrinter(jobId) {
-      const printers = await detectPcPrinters(true); if (!printers.length) return;
-      const job = jobsCache.find(x => x.job_id === jobId);
-      await assignPrinter(jobId, job?.printer_name || defaultPrinterName || printers[0].name);
-      await changeStatus(jobId, "APPROVED");
-    }
-
+    async function assignPrinter(jobId, printerName) { if (!currentShop) return; const res = await callBackend({ action: "ASSIGN_PRINTER", shop_id: currentShop.shop_id, job_id: jobId, printer_name: printerName }); if (res.success) { showAlert(`${jobId} assigned to ${printerName}`, "success"); loadJobs(); } }
+    async function approveCashWithPrinter(jobId) { const printers = await detectPcPrinters(true); if (!printers.length) return; const job = jobsCache.find(x => x.job_id === jobId); await assignPrinter(jobId, job?.printer_name || defaultPrinterName || printers[0].name); await changeStatus(jobId, "APPROVED"); }
     async function startPrintJob(jobId) {
       const printers = await detectPcPrinters(true); if (!printers.length) return showAlert("No printer connected", "error");
-      const job = jobsCache.find(x => x.job_id === jobId);
-      const chosenPrinter = (document.getElementById(`printer-select-${jobId}`)?.value) || job?.printer_name || defaultPrinterName || printers[0].name;
-      setPrintProgress(true, 15, `Connecting to ${chosenPrinter}...`);
-      await assignPrinter(jobId, chosenPrinter); await changeStatus(jobId, "PRINTING");
+      const job = jobsCache.find(x => x.job_id === jobId); const chosenPrinter = (document.getElementById(`printer-select-${jobId}`)?.value) || job?.printer_name || defaultPrinterName || printers[0].name;
+      setPrintProgress(true, 15, `Connecting to ${chosenPrinter}...`); await assignPrinter(jobId, chosenPrinter); await changeStatus(jobId, "PRINTING");
       setPrintProgress(true, 45, `Sending ${jobId} to ${chosenPrinter}...`);
-      try {
-        const pRes = await fetch(`${PRINT_AGENT_URL}/print`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ jobId, printerName: chosenPrinter }) });
-        const pData = await pRes.json();
-        if (!pData.success) { setPrintProgress(false); await changeStatus(jobId, "APPROVED"); return showAlert("No printer connected", "error"); }
-      } catch (_) { setPrintProgress(false); await changeStatus(jobId, "APPROVED"); return showAlert("No printer connected", "error"); }
-      setPrintProgress(true, 85, `Printing on ${chosenPrinter}...`); await new Promise(r => setTimeout(r, 900));
-      setPrintProgress(true, 100, `Completed on ${chosenPrinter}`); await changeStatus(jobId, "COMPLETED");
-      setTimeout(() => setPrintProgress(false), 1800);
+      try { const pRes = await fetch(`${PRINT_AGENT_URL}/print`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ jobId, printerName: chosenPrinter }) }); const pData = await pRes.json(); if (!pData.success) { setPrintProgress(false); await changeStatus(jobId, "APPROVED"); return showAlert("No printer connected", "error"); } } catch (_) { setPrintProgress(false); await changeStatus(jobId, "APPROVED"); return showAlert("No printer connected", "error"); }
+      setPrintProgress(true, 85, `Printing on ${chosenPrinter}...`); await new Promise(r => setTimeout(r, 900)); setPrintProgress(true, 100, `Completed on ${chosenPrinter}`); await changeStatus(jobId, "COMPLETED"); setTimeout(() => setPrintProgress(false), 1800);
     }
-
-    async function deleteJobRow(jobId) {
-      if (!currentShop || !confirm(`Delete job ${jobId}?`)) return;
-      try { const res = await callBackend({ action: "DELETE_JOB", shop_id: currentShop.shop_id, job_id: jobId }); if (!res.success) return showAlert(res.error || "Delete failed", "error"); showAlert(`${jobId} deleted.`, "success"); loadJobs(); }
-      catch (err) { showAlert("Network error: " + err.message, "error"); }
-    }
-
-    async function changeStatus(jobId, status) {
-      if (!currentShop) return;
-      try { const res = await callBackend({ action: "UPDATE_JOB_STATUS", shop_id: currentShop.shop_id, job_id: jobId, status }); if (!res.success) return showAlert(res.error || "Status update failed", "error"); showAlert(`${jobId} updated to ${status}`, "success"); loadJobs(); }
-      catch (err) { showAlert("Network error: " + err.message, "error"); }
-    }
-
+    async function deleteJobRow(jobId) { if (!currentShop || !confirm(`Delete job ${jobId}?`)) return; const res = await callBackend({ action: "DELETE_JOB", shop_id: currentShop.shop_id, job_id: jobId }); if (!res.success) return showAlert(res.error || "Delete failed", "error"); showAlert(`${jobId} deleted.`, "success"); loadJobs(); }
+    async function changeStatus(jobId, status) { if (!currentShop) return; const res = await callBackend({ action: "UPDATE_JOB_STATUS", shop_id: currentShop.shop_id, job_id: jobId, status }); if (!res.success) return showAlert(res.error || "Status update failed", "error"); showAlert(`${jobId} updated to ${status}`, "success"); loadJobs(); }
     function openPaymentModal() {
       const shopId = currentShop?.shop_id || document.getElementById("custShopId").value.trim().toUpperCase();
-      const amtInput = document.getElementById("payAmount");
-      if (!amtInput.value) amtInput.value = "999";
-
-      const box = document.getElementById("lastPaymentBox");
-      const saved = shopId ? localStorage.getItem(`soumya_last_payment_${shopId}`) : null;
-      if (saved) {
-        const last = JSON.parse(saved);
-        box.textContent = `Last request: ${last.payment_id} • ₹${last.amount} • UTR: ${last.utr_ref} • ${last.status}`;
-        box.classList.remove("hidden");
-      } else {
-        box.classList.add("hidden");
-      }
+      const amtInput = document.getElementById("payAmount"); if (!amtInput.value) amtInput.value = "999";
+      const box = document.getElementById("lastPaymentBox"); const saved = shopId ? localStorage.getItem(`soumya_last_payment_${shopId}`) : null;
+      if (saved) { const last = JSON.parse(saved); box.textContent = `Last request: ${last.payment_id} • ₹${last.amount} • UTR: ${last.utr_ref} • ${last.status}`; box.classList.remove("hidden"); } else box.classList.add("hidden");
       document.getElementById("paymentModal").classList.remove("hidden");
     }
-
     function closePaymentModal() { document.getElementById("paymentModal").classList.add("hidden"); }
-
     async function submitPaymentRequest(e) {
-      e.preventDefault();
-      const shopId = currentShop?.shop_id || document.getElementById("custShopId").value.trim().toUpperCase();
-      if (!shopId) return showAlert("Shop ID required", "error");
-
-      const amount = Number(document.getElementById("payAmount").value);
-      const utrRef = document.getElementById("payUtr").value.trim();
-
-      try {
-        const res = await callBackend({ action: "SUBMIT_PAYMENT_REQUEST", shop_id: shopId, amount, utr_ref: utrRef });
-        if (!res.success) return showAlert(res.error || "Request failed", "error");
-
-        localStorage.setItem(
-          `soumya_last_payment_${shopId}`,
-          JSON.stringify({ payment_id: res.payment_id, amount, utr_ref: utrRef, status: "PENDING_VERIFICATION" })
-        );
-        document.getElementById("payUtr").value = "";
-        closePaymentModal();
-        showAlert(`${res.payment_id} (₹${amount}) submitted! WhatsApp alert 9776016457 ke liye ready hai.`, "success");
-
-        const fallbackText = encodeURIComponent(
-          `Soumya Print Kiosk - Plan Upgrade Request\nShop ID: ${shopId}\nAmount: Rs.${amount}\nUTR: ${utrRef}\nDeveloper jaane aur software update karein.`
-        );
-        const waUrl = res.whatsapp_url || `https://wa.me/${DEVELOPER_WHATSAPP_NUMBER}?text=${fallbackText}`;
-        if (!res.whatsapp_sent) {
-          window.open(waUrl, "_blank", "noopener,noreferrer");
-        }
-      } catch (err) {
-        showAlert("Network error: " + err.message, "error");
-      }
+      e.preventDefault(); const shopId = currentShop?.shop_id || document.getElementById("custShopId").value.trim().toUpperCase(); if (!shopId) return showAlert("Shop ID required", "error");
+      const amount = Number(document.getElementById("payAmount").value); const utrRef = document.getElementById("payUtr").value.trim();
+      const res = await callBackend({ action: "SUBMIT_PAYMENT_REQUEST", shop_id: shopId, amount, utr_ref: utrRef });
+      if (!res.success) return showAlert(res.error || "Request failed", "error");
+      localStorage.setItem(`soumya_last_payment_${shopId}`, JSON.stringify({ payment_id: res.payment_id, amount, utr_ref: utrRef, status: "PENDING_VERIFICATION" }));
+      document.getElementById("payUtr").value = ""; closePaymentModal(); showAlert(`${res.payment_id} (₹${amount}) submitted!`, "success");
+      if (!res.whatsapp_sent && res.whatsapp_url) window.open(res.whatsapp_url, "_blank", "noopener,noreferrer");
     }
 
     (function init() {
       const qrShop = new URLSearchParams(window.location.search).get("shop");
-      applyPricingToUI(); updateShopUI();
+      applySettingsToUI(); updateShopUI();
       if (qrShop) { document.getElementById("custShopId").value = qrShop.toUpperCase(); syncCustomerShop(qrShop); switchTab("customer"); }
-      else if (currentShop) { loadPricingForShop(currentShop.shop_id); switchTab("admin"); }
+      else if (currentShop) { loadSettingsForShop(currentShop.shop_id); switchTab("admin"); }
       else switchTab("auth");
     })();
   </script>
