@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#0f172a" />
+  <link rel="manifest" href="manifest.json" />
   <title>Soumya Instant Print Kiosk V1 — Soumya Infotech</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
@@ -42,7 +43,7 @@
 
       <div class="flex items-center gap-1.5">
         <button onclick="switchTab('auth')" id="tab-auth" class="px-3 py-2 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700">Shop Login</button>
-        <button onclick="switchTab('customer')" id="tab-customer" class="px-3 py-2 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700">Customer App</button>
+        <button onclick="switchTab('customer'); saveCustomerLauncher();" id="tab-customer" class="px-3 py-2 rounded-xl text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white">Customer App</button>
         <button onclick="switchTab('admin')" id="tab-admin" class="hidden px-3 py-2 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700">Admin Counter</button>
         <button onclick="openPaymentModal()" id="headerUpgradeBtn" class="hidden px-3 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white">Upgrade the plan</button>
         <button onclick="logoutShop()" id="logoutBtn" class="hidden px-3 py-2 rounded-xl text-xs font-semibold bg-rose-600 hover:bg-rose-700">Logout</button>
@@ -125,9 +126,14 @@
               <span class="text-[11px] uppercase tracking-wider bg-white/15 px-2.5 py-0.5 rounded-full">AI Scan + Print</span>
               <h2 class="text-lg font-bold mt-1">Instant Print</h2>
             </div>
-            <div class="bg-white/10 rounded-2xl px-3 py-1.5 text-right">
-              <div class="text-[10px] text-indigo-200 uppercase">Shop ID</div>
-              <input type="text" id="custShopId" placeholder="SHP-1001" onchange="syncCustomerShop(this.value)" class="w-24 bg-transparent text-white font-mono text-xs font-bold text-right focus:outline-none" />
+            <div class="flex items-center gap-2">
+              <button type="button" onclick="saveCustomerLauncher()" class="px-2.5 py-1.5 rounded-xl bg-emerald-500 text-slate-950 text-[11px] font-extrabold">
+                Save Shortcut
+              </button>
+              <div class="bg-white/10 rounded-2xl px-3 py-1.5 text-right">
+                <div class="text-[10px] text-indigo-200 uppercase">Shop ID</div>
+                <input type="text" id="custShopId" placeholder="SHP-1001" onchange="syncCustomerShop(this.value)" class="w-20 bg-transparent text-white font-mono text-xs font-bold text-right focus:outline-none" />
+              </div>
             </div>
           </div>
 
@@ -271,7 +277,6 @@
         </div>
       </div>
 
-      <!-- Admin Control Sub-Tabs -->
       <div class="flex flex-wrap gap-2 no-print">
         <button onclick="switchAdminSubTab('jobs')" id="adminSubJobsBtn" class="touch-btn px-5 py-2.5 rounded-2xl text-sm font-bold bg-slate-900 text-white">
           Jobs &amp; Day-wise Report
@@ -281,7 +286,6 @@
         </button>
       </div>
 
-      <!-- ADMIN SUB-TAB 1: JOBS & DATE-WISE REPORT -->
       <div id="admin-sub-jobs" class="space-y-6">
         <div id="printProgressBox" class="hidden bg-indigo-50 border border-indigo-200 rounded-2xl p-4 space-y-2 no-print">
           <div class="flex items-center justify-between text-xs font-bold text-indigo-900">
@@ -302,7 +306,6 @@
           <div class="bg-white p-4 rounded-2xl border border-rose-200 bg-rose-50/40"><p class="text-xs text-rose-700">Disapproved</p><p id="kpiDisapproved" class="text-2xl font-bold text-rose-700 mt-1">0</p></div>
         </div>
 
-        <!-- Date-wise Xerox Selector & Summary -->
         <div class="bg-white rounded-3xl border border-slate-200 p-6 shadow-sm space-y-4">
           <div class="flex flex-wrap items-end justify-between gap-3 no-print">
             <div>
@@ -318,9 +321,7 @@
                 <label class="block text-[11px] font-semibold text-slate-500 mb-1">To Date</label>
                 <input type="date" id="reportToDate" onchange="renderDaywiseHisab()" class="px-3 py-2 rounded-xl border border-slate-300 text-xs" />
               </div>
-              <button type="button" onclick="clearDateFilter()" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700">
-                All Dates
-              </button>
+              <button type="button" onclick="clearDateFilter()" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700">All Dates</button>
             </div>
           </div>
 
@@ -395,7 +396,6 @@
         </div>
       </div>
 
-      <!-- ADMIN SUB-TAB 2: SETTINGS (PHONEPE NO & XEROX PRINT PRICE) -->
       <div id="admin-sub-settings" class="hidden max-w-2xl">
         <form onsubmit="saveSettingsTab(event)" class="bg-white rounded-3xl border border-slate-200 p-6 shadow-sm space-y-5">
           <div>
@@ -427,9 +427,7 @@
             </div>
           </div>
 
-          <button type="submit" id="saveSettingsBtn" class="touch-btn px-6 py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold">
-            Save Settings
-          </button>
+          <button type="submit" id="saveSettingsBtn" class="touch-btn px-6 py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold">Save Settings</button>
         </form>
       </div>
     </section>
@@ -459,15 +457,11 @@
       <div id="phonePePayPanel" class="hidden p-3.5 rounded-2xl bg-indigo-50 border border-indigo-200 space-y-3 text-center">
         <div class="text-xs font-bold text-indigo-900">PhonePe Auto-Amount QR (<span id="phonePeUpiLabel"></span>)</div>
         <div id="phonePeQrBox" class="flex justify-center"></div>
-        <a id="phonePeIntentLink" href="#" class="inline-block w-full py-2.5 rounded-xl bg-indigo-600 text-white text-xs font-bold">
-          Open PhonePe (₹<span id="phonePeBtnAmt">0</span>)
-        </a>
+        <a id="phonePeIntentLink" href="#" class="inline-block w-full py-2.5 rounded-xl bg-indigo-600 text-white text-xs font-bold">Open PhonePe (₹<span id="phonePeBtnAmt">0</span>)</a>
         <input type="text" id="phonePeUtrInput" placeholder="PhonePe UTR / Ref (optional)" class="w-full px-3 py-2 rounded-xl border border-indigo-200 bg-white text-xs font-mono" />
       </div>
 
-      <button type="button" onclick="confirmAndSubmitJob()" id="confirmPaySubmitBtn" class="w-full touch-btn rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-sm">
-        Submit
-      </button>
+      <button type="button" onclick="confirmAndSubmitJob()" id="confirmPaySubmitBtn" class="w-full touch-btn rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-sm">Submit</button>
     </div>
   </div>
 
@@ -522,13 +516,42 @@
     let docState = { fileName: "", pages: 0, valid: false };
     let adminSyncTimer = null;
     let isSyncingJobs = false;
+    let deferredInstallPrompt = null;
+
+    window.addEventListener("beforeinstallprompt", (e) => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+    });
+
+    async function saveCustomerLauncher() {
+      const shopId = (document.getElementById("custShopId")?.value || currentShop?.shop_id || "SHP-1001").trim().toUpperCase();
+      const targetUrl = `${window.location.origin}${window.location.pathname}?shop=${encodeURIComponent(shopId)}`;
+
+      if (deferredInstallPrompt) {
+        deferredInstallPrompt.prompt();
+        const choice = await deferredInstallPrompt.userChoice;
+        deferredInstallPrompt = null;
+        if (choice.outcome === "accepted") {
+          showAlert("Customer App shortcut mobile home screen par save ho gaya.", "success");
+          return;
+        }
+      }
+
+      if (/iphone|ipad|ipod/i.test(navigator.userAgent)) {
+        showAlert("iPhone mein: Share button dabaye -> Add to Home Screen -> Add.", "info");
+        return;
+      }
+
+      const blob = new Blob([`[InternetShortcut]\r\nURL=${targetUrl}\r\n`], { type: "text/plain;charset=utf-8" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `Soumya-Print-Kiosk-${shopId}.url`;
+      a.click();
+      URL.revokeObjectURL(a.href);
+    }
 
     async function callBackend(payload) {
-      const res = await fetch(API_URL, {
-        method: "POST",
-        headers: { "Content-Type": "text/plain;charset=utf-8" },
-        body: JSON.stringify(payload)
-      });
+      const res = await fetch(API_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(payload) });
       return await res.json();
     }
 
@@ -536,12 +559,8 @@
       const isSettings = sub === "settings";
       document.getElementById("admin-sub-jobs").classList.toggle("hidden", isSettings);
       document.getElementById("admin-sub-settings").classList.toggle("hidden", !isSettings);
-      document.getElementById("adminSubJobsBtn").className = !isSettings
-        ? "touch-btn px-5 py-2.5 rounded-2xl text-sm font-bold bg-slate-900 text-white"
-        : "touch-btn px-5 py-2.5 rounded-2xl text-sm font-bold bg-white border border-slate-200 text-slate-700";
-      document.getElementById("adminSubSettingsBtn").className = isSettings
-        ? "touch-btn px-5 py-2.5 rounded-2xl text-sm font-bold bg-slate-900 text-white"
-        : "touch-btn px-5 py-2.5 rounded-2xl text-sm font-bold bg-white border border-slate-200 text-slate-700";
+      document.getElementById("adminSubJobsBtn").className = !isSettings ? "touch-btn px-5 py-2.5 rounded-2xl text-sm font-bold bg-slate-900 text-white" : "touch-btn px-5 py-2.5 rounded-2xl text-sm font-bold bg-white border border-slate-200 text-slate-700";
+      document.getElementById("adminSubSettingsBtn").className = isSettings ? "touch-btn px-5 py-2.5 rounded-2xl text-sm font-bold bg-slate-900 text-white" : "touch-btn px-5 py-2.5 rounded-2xl text-sm font-bold bg-white border border-slate-200 text-slate-700";
     }
 
     function applySettingsToUI() {
@@ -549,7 +568,6 @@
       document.getElementById("lblColorRate").textContent = shopSettings.color_rate;
       document.getElementById("lblLegalExtra").textContent = shopSettings.legal_extra;
       document.getElementById("lblDoubleDisc").textContent = shopSettings.double_discount_pct;
-
       document.getElementById("cfgPhonePeUpi").value = shopSettings.phonepe_upi || DEFAULT_UPI_ID;
       document.getElementById("cfgBwRate").value = shopSettings.bw_rate;
       document.getElementById("cfgColorRate").value = shopSettings.color_rate;
@@ -559,26 +577,19 @@
     }
 
     async function loadSettingsForShop(shopId) {
-      const cleanId = String(shopId || "").trim().toUpperCase();
-      if (!cleanId) return;
+      const cleanId = String(shopId || "").trim().toUpperCase(); if (!cleanId) return;
       const cached = localStorage.getItem(`soumya_settings_${cleanId}`);
       if (cached) { shopSettings = { ...shopSettings, ...JSON.parse(cached) }; applySettingsToUI(); }
       try {
         const res = await callBackend({ action: "GET_SETTINGS", shop_id: cleanId });
         const data = res.settings || res.pricing;
-        if (res.success && data) {
-          shopSettings = { ...shopSettings, ...data };
-          localStorage.setItem(`soumya_settings_${cleanId}`, JSON.stringify(shopSettings));
-          applySettingsToUI();
-        }
+        if (res.success && data) { shopSettings = { ...shopSettings, ...data }; localStorage.setItem(`soumya_settings_${cleanId}`, JSON.stringify(shopSettings)); applySettingsToUI(); }
       } catch (_) {}
     }
 
     async function saveSettingsTab(e) {
-      e.preventDefault();
-      if (!currentShop) return;
-      const btn = document.getElementById("saveSettingsBtn");
-      btn.disabled = true; btn.textContent = "Saving...";
+      e.preventDefault(); if (!currentShop) return;
+      const btn = document.getElementById("saveSettingsBtn"); btn.disabled = true; btn.textContent = "Saving...";
       const next = {
         phonepe_upi: document.getElementById("cfgPhonePeUpi").value.trim() || DEFAULT_UPI_ID,
         bw_rate: Math.max(0, Number(document.getElementById("cfgBwRate").value) || 0),
@@ -588,14 +599,10 @@
       };
       try {
         const res = await callBackend({ action: "SAVE_SETTINGS", shop_id: currentShop.shop_id, ...next });
-        shopSettings = next;
-        localStorage.setItem(`soumya_settings_${currentShop.shop_id}`, JSON.stringify(shopSettings));
-        applySettingsToUI();
+        shopSettings = next; localStorage.setItem(`soumya_settings_${currentShop.shop_id}`, JSON.stringify(shopSettings)); applySettingsToUI();
         showAlert(res.success ? "Settings saved." : "Settings saved locally.", res.success ? "success" : "info");
       } catch (err) {
-        shopSettings = next;
-        localStorage.setItem(`soumya_settings_${currentShop.shop_id}`, JSON.stringify(shopSettings));
-        applySettingsToUI();
+        shopSettings = next; localStorage.setItem(`soumya_settings_${currentShop.shop_id}`, JSON.stringify(shopSettings)); applySettingsToUI();
         showAlert("Saved locally; backend error: " + err.message, "error");
       } finally { btn.disabled = false; btn.textContent = "Save Settings"; }
     }
@@ -604,17 +611,14 @@
       const shopId = (document.getElementById("custShopId").value || currentShop?.shop_id || "").trim().toUpperCase();
       if (!shopId) return showAlert("Enter a valid Shop ID first.", "error");
       if (!docState.valid) return showAlert("Please upload a document first.", "error");
-      const amount = Number(document.getElementById("totalPrice").textContent) || 0;
-      document.getElementById("payModalAmount").textContent = amount;
+      document.getElementById("payModalAmount").textContent = Number(document.getElementById("totalPrice").textContent) || 0;
       selectCustomerPayMode("CASH");
       document.getElementById("customerPayModal").classList.remove("hidden");
     }
-
     function closeCustomerPayModal() { document.getElementById("customerPayModal").classList.add("hidden"); }
 
     function selectCustomerPayMode(mode) {
-      selectedPayMode = mode;
-      const isPhonePe = mode === "PHONEPE";
+      selectedPayMode = mode; const isPhonePe = mode === "PHONEPE";
       document.getElementById("payModeCashBtn").className = !isPhonePe ? "touch-btn rounded-2xl border-2 border-emerald-600 bg-emerald-50 text-emerald-800 font-bold text-sm" : "touch-btn rounded-2xl border border-slate-200 text-slate-700 font-bold text-sm";
       document.getElementById("payModePhonePeBtn").className = isPhonePe ? "touch-btn rounded-2xl border-2 border-indigo-600 bg-indigo-50 text-indigo-800 font-bold text-sm" : "touch-btn rounded-2xl border border-slate-200 text-slate-700 font-bold text-sm";
       document.getElementById("cashPayPanel").classList.toggle("hidden", isPhonePe);
@@ -632,41 +636,25 @@
       }
     }
 
-    function clearDateFilter() {
-      document.getElementById("reportFromDate").value = "";
-      document.getElementById("reportToDate").value = "";
-      renderDaywiseHisab();
-    }
+    function clearDateFilter() { document.getElementById("reportFromDate").value = ""; document.getElementById("reportToDate").value = ""; renderDaywiseHisab(); }
 
     function renderDaywiseHisab() {
-      const fromD = document.getElementById("reportFromDate").value;
-      const toD = document.getElementById("reportToDate").value;
-      const map = new Map();
-      let sumJobs = 0, sumPages = 0, sumCash = 0, sumPhonePe = 0, sumTotal = 0;
-
+      const fromD = document.getElementById("reportFromDate").value; const toD = document.getElementById("reportToDate").value;
+      const map = new Map(); let sumJobs = 0, sumPages = 0, sumCash = 0, sumPhonePe = 0, sumTotal = 0;
       jobsCache.forEach(j => {
         if (j.status === "DISAPPROVED" || j.status === "CANCELLED") return;
         const day = String(j.created_at || "").slice(0, 10) || "Today";
-        if (fromD && day < fromD) return;
-        if (toD && day > toD) return;
+        if (fromD && day < fromD) return; if (toD && day > toD) return;
         if (!map.has(day)) map.set(day, { day, jobs: 0, pages: 0, cash: 0, phonepe: 0, total: 0 });
-        const row = map.get(day);
-        const amt = Number(j.amount) || 0;
-        const pgs = (Number(j.pages) || 1) * (Number(j.copies) || 1);
+        const row = map.get(day); const amt = Number(j.amount) || 0; const pgs = (Number(j.pages) || 1) * (Number(j.copies) || 1);
         row.jobs += 1; row.pages += pgs;
         if (String(j.payment_mode || "CASH").toUpperCase() === "PHONEPE") { row.phonepe += amt; sumPhonePe += amt; }
         else { row.cash += amt; sumCash += amt; }
-        row.total += amt;
-        sumJobs += 1; sumPages += pgs; sumTotal += amt;
+        row.total += amt; sumJobs += 1; sumPages += pgs; sumTotal += amt;
       });
-
-      document.getElementById("repJobsCount").textContent = sumJobs;
-      document.getElementById("repPagesCount").textContent = sumPages;
-      document.getElementById("repModeSplit").textContent = `₹${sumCash} / ₹${sumPhonePe}`;
-      document.getElementById("repTotalAmt").textContent = `₹${sumTotal}`;
-
-      const tbody = document.getElementById("daywiseHisabBody");
-      const list = Array.from(map.values()).sort((a, b) => b.day.localeCompare(a.day));
+      document.getElementById("repJobsCount").textContent = sumJobs; document.getElementById("repPagesCount").textContent = sumPages;
+      document.getElementById("repModeSplit").textContent = `₹${sumCash} / ₹${sumPhonePe}`; document.getElementById("repTotalAmt").textContent = `₹${sumTotal}`;
+      const tbody = document.getElementById("daywiseHisabBody"); const list = Array.from(map.values()).sort((a, b) => b.day.localeCompare(a.day));
       if (!list.length) { tbody.innerHTML = `<tr><td colspan="6" class="py-4 text-center text-slate-400">No xerox records for selected date.</td></tr>`; return; }
       tbody.innerHTML = list.map(r => `<tr><td class="py-2.5 pr-3 font-mono font-semibold">${r.day}</td><td class="py-2.5 pr-3">${r.jobs}</td><td class="py-2.5 pr-3">${r.pages}</td><td class="py-2.5 pr-3">₹${r.cash}</td><td class="py-2.5 pr-3">₹${r.phonepe}</td><td class="py-2.5 text-right font-bold">₹${r.total}</td></tr>`).join("");
     }
@@ -678,15 +666,10 @@
       if (printOpts.paper === "LEGAL") rate += shopSettings.legal_extra;
       let subtotal = effectivePages * rate * copies;
       if (printOpts.sides === "DOUBLE") subtotal = Math.ceil(subtotal * (1 - shopSettings.double_discount_pct / 100));
-      document.getElementById("summaryPages").textContent = effectivePages;
-      document.getElementById("totalPrice").textContent = subtotal;
+      document.getElementById("summaryPages").textContent = effectivePages; document.getElementById("totalPrice").textContent = subtotal;
     }
 
-    function startAdminAutoSync() {
-      stopAdminAutoSync();
-      if (!currentShop) return;
-      adminSyncTimer = setInterval(() => { if (!document.getElementById("view-admin").classList.contains("hidden")) loadJobs(true); }, 5000);
-    }
+    function startAdminAutoSync() { stopAdminAutoSync(); if (!currentShop) return; adminSyncTimer = setInterval(() => { if (!document.getElementById("view-admin").classList.contains("hidden")) loadJobs(true); }, 5000); }
     function stopAdminAutoSync() { if (adminSyncTimer) { clearInterval(adminSyncTimer); adminSyncTimer = null; } }
     function updatePrinterStatusLine() {
       const el = document.getElementById("printerStatusLine"); if (!el) return;
@@ -731,7 +714,7 @@
       ["auth", "customer", "admin"].forEach(t => {
         document.getElementById(`view-${t}`).classList.toggle("hidden", t !== tab);
         const btn = document.getElementById(`tab-${t}`);
-        if (btn && !btn.classList.contains("hidden")) btn.className = t === tab ? "px-3 py-2 rounded-xl text-xs font-semibold bg-indigo-600 text-white" : "px-3 py-2 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-white";
+        if (btn && !btn.classList.contains("hidden") && t !== "customer") btn.className = t === tab ? "px-3 py-2 rounded-xl text-xs font-semibold bg-indigo-600 text-white" : "px-3 py-2 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-white";
       });
       if (tab === "admin" && currentShop) { renderAdminHeader(); renderCounterQr(); loadSettingsForShop(currentShop.shop_id); loadJobs(); startAdminAutoSync(); }
       else stopAdminAutoSync();
