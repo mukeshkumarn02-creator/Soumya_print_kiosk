@@ -254,10 +254,27 @@
           <p class="text-xs uppercase font-bold text-indigo-600">Registered Shop Counter</p>
           <h2 id="adminShopTitle" class="text-xl font-bold text-slate-900"></h2>
           <p id="adminShopMeta" class="text-xs text-slate-500 mt-0.5"></p>
+          <p id="printerStatusLine" class="text-xs font-semibold text-rose-600 mt-1">Printer status: No printer connected</p>
         </div>
-        <button onclick="openCustomerPortalForShop()" class="touch-btn px-4 py-2 rounded-2xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold no-print">
-          Open My Customer App
-        </button>
+        <div class="flex flex-wrap gap-2 no-print">
+          <button onclick="detectPcPrinters(true).then(() => renderJobsTable())" class="touch-btn px-4 py-2 rounded-2xl bg-indigo-50 text-indigo-700 text-sm font-semibold">
+            Detect PC Printers
+          </button>
+          <button onclick="openCustomerPortalForShop()" class="touch-btn px-4 py-2 rounded-2xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold">
+            Open My Customer App
+          </button>
+        </div>
+      </div>
+
+      <!-- Printing Processing Bar -->
+      <div id="printProgressBox" class="hidden bg-indigo-50 border border-indigo-200 rounded-2xl p-4 space-y-2 no-print">
+        <div class="flex items-center justify-between text-xs font-bold text-indigo-900">
+          <span id="printProgressText">Preparing print job...</span>
+          <span id="printProgressPct">0%</span>
+        </div>
+        <div class="w-full h-2.5 bg-indigo-100 rounded-full overflow-hidden">
+          <div id="printProgressBar" class="h-full bg-indigo-600 w-0 transition-all duration-300"></div>
+        </div>
       </div>
 
       <div class="grid grid-cols-2 lg:grid-cols-6 gap-4">
@@ -335,7 +352,7 @@
               <thead>
                 <tr class="border-b border-slate-200 text-xs uppercase text-slate-500">
                   <th class="py-2.5 pr-3">Job ID</th>
-                  <th class="py-2.5 pr-3">File &amp; Specs</th>
+                  <th class="py-2.5 pr-3">File &amp; Printer</th>
                   <th class="py-2.5 pr-3">Amount</th>
                   <th class="py-2.5 pr-3">Status</th>
                   <th class="py-2.5 text-right">Actions</th>
@@ -379,17 +396,14 @@
 
   <script>
     const API_URL = "https://script.google.com/macros/s/AKfycbx4Ys2dDe5VyH4KomC4DBBFw3JXfsd2TzZE84G_zyO7tDG4w60wfhbxEsNsXNbclG9ODQ/exec";
+    const PRINT_AGENT_URL = "http://127.0.0.1:9188";
     pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
-
-    const PRINTER_OPTIONS = [
-      "HP LaserJet BW (Counter 1)",
-      "Epson EcoTank Colour (Counter 2)",
-      "Canon Legal Tray (Tray 3)"
-    ];
 
     let currentShop = JSON.parse(localStorage.getItem("soumya_kiosk_shop") || "null");
     let pricing = { bw_rate: 2, color_rate: 10, legal_extra: 1, double_discount_pct: 10 };
     let jobsCache = [];
+    let detectedPrinters = [];
+    let defaultPrinterName = "";
     let currentFilter = "ALL";
     let printOpts = { color: "BW", paper: "A4", sides: "SINGLE" };
     let scanMode = "DOC_SCAN";
@@ -404,6 +418,51 @@
         body: JSON.stringify(payload)
       });
       return await res.json();
+    }
+
+    function updatePrinterStatusLine() {
+      const el = document.getElementById("printerStatusLine");
+      if (!el) return;
+      if (!detectedPrinters.length) {
+        el.className = "text-xs font-semibold text-rose-600 mt-1";
+        el.textContent = "Printer status: No printer connected";
+      } else {
+        el.className = "text-xs font-semibold text-emerald-700 mt-1";
+        el.textContent = `Default printer: ${defaultPrinterName} (${detectedPrinters.length} connected)`;
+      }
+    }
+
+    async function detectPcPrinters(showToastOnEmpty = false) {
+      try {
+        const res = await fetch(`${PRINT_AGENT_URL}/printers`, { cache: "no-store" });
+        const data = await res.json();
+        if (!data.success || !Array.isArray(data.printers) || data.printers.length === 0) {
+          detectedPrinters = [];
+          defaultPrinterName = "";
+          updatePrinterStatusLine();
+          if (showToastOnEmpty) showAlert("No printer connected", "error");
+          return [];
+        }
+        detectedPrinters = data.printers;
+        defaultPrinterName = data.defaultPrinter || data.printers[0].name;
+        updatePrinterStatusLine();
+        return detectedPrinters;
+      } catch (_) {
+        detectedPrinters = [];
+        defaultPrinterName = "";
+        updatePrinterStatusLine();
+        if (showToastOnEmpty) showAlert("No printer connected", "error");
+        return [];
+      }
+    }
+
+    function setPrintProgress(visible, pct = 0, text = "") {
+      const box = document.getElementById("printProgressBox");
+      if (!box) return;
+      box.classList.toggle("hidden", !visible);
+      document.getElementById("printProgressBar").style.width = `${pct}%`;
+      document.getElementById("printProgressPct").textContent = `${pct}%`;
+      if (text) document.getElementById("printProgressText").textContent = text;
     }
 
     function syncSubmitButtonState() {
@@ -545,6 +604,7 @@
       if (!currentShop) return;
       document.getElementById("adminShopTitle").textContent = `${currentShop.shop_name} (${currentShop.shop_id})`;
       document.getElementById("adminShopMeta").textContent = `Owner: ${currentShop.owner_name || "N/A"} • Phone: ${currentShop.phone || "N/A"} • Plan: ${currentShop.plan_status} (${currentShop.jobs_used}/${currentShop.job_limit} jobs)`;
+      updatePrinterStatusLine();
     }
 
     function updateShopUI() {
@@ -894,6 +954,7 @@
 
     async function loadJobs() {
       if (!currentShop) return;
+      await detectPcPrinters(false);
       try {
         const res = await callBackend({ action: "GET_JOBS", shop_id: currentShop.shop_id });
         if (res.success) { jobsCache = res.jobs || []; updateKPIs(); renderJobsTable(); }
@@ -920,18 +981,28 @@
       if (!rows.length) { tbody.innerHTML = `<tr><td colspan="5" class="py-8 text-center text-slate-400">No print jobs found.</td></tr>`; return; }
 
       tbody.innerHTML = rows.map(j => {
-        const defaultPrinter = j.printer_name || (j.color === "COLOR" ? PRINTER_OPTIONS[1] : PRINTER_OPTIONS[0]);
-        const printerSelect = `
-          <select onchange="assignPrinter('${j.job_id}', this.value)" class="mt-1.5 text-xs px-2 py-1 rounded-lg border border-slate-300 bg-slate-50">
-            ${PRINTER_OPTIONS.map(p => `<option value="${p}" ${p === defaultPrinter ? "selected" : ""}>${p}</option>`).join("")}
-          </select>
-        `;
+        let printerSelect = "";
+        let activePrinter = j.printer_name || defaultPrinterName || "No printer connected";
+
+        if (!detectedPrinters.length) {
+          printerSelect = `<div class="text-[11px] font-semibold text-rose-600 mt-1">No printer connected</div>`;
+        } else {
+          const selected = detectedPrinters.some(p => p.name === j.printer_name)
+            ? j.printer_name
+            : defaultPrinterName;
+          activePrinter = selected;
+          printerSelect = `
+            <select id="printer-select-${j.job_id}" onchange="assignPrinter('${j.job_id}', this.value)" class="mt-1.5 text-xs px-2 py-1 rounded-lg border border-slate-300 bg-slate-50">
+              ${detectedPrinters.map(p => `<option value="${p.name}" ${p.name === selected ? "selected" : ""}>${p.name}${p.isDefault ? " (Default)" : ""}</option>`).join("")}
+            </select>
+          `;
+        }
 
         let statusBadge = `<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-slate-100">${j.status}</span>`;
         if (j.status === "PRINTING") {
           statusBadge = `
             <span class="px-2.5 py-1 rounded-full text-xs font-bold bg-indigo-100 text-indigo-800">PRINTING</span>
-            <div class="text-[11px] font-semibold text-indigo-700 mt-1">Printer: ${defaultPrinter}</div>
+            <div class="text-[11px] font-semibold text-indigo-700 mt-1">Printer: ${activePrinter}</div>
           `;
         } else if (j.status === "DISAPPROVED") {
           statusBadge = `<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-rose-100 text-rose-800">DISAPPROVED</span>`;
@@ -981,17 +1052,50 @@
     }
 
     async function approveCashWithPrinter(jobId) {
+      const printers = await detectPcPrinters(true);
+      if (!printers.length) return;
       const job = jobsCache.find(x => x.job_id === jobId);
-      const chosenPrinter = job?.printer_name || (job?.color === "COLOR" ? PRINTER_OPTIONS[1] : PRINTER_OPTIONS[0]);
+      const chosenPrinter = job?.printer_name || defaultPrinterName || printers[0].name;
       await assignPrinter(jobId, chosenPrinter);
       await changeStatus(jobId, "APPROVED");
     }
 
     async function startPrintJob(jobId) {
+      const printers = await detectPcPrinters(true);
+      if (!printers.length) return showAlert("No printer connected", "error");
+
       const job = jobsCache.find(x => x.job_id === jobId);
-      const chosenPrinter = job?.printer_name || (job?.color === "COLOR" ? PRINTER_OPTIONS[1] : PRINTER_OPTIONS[0]);
+      const selectEl = document.getElementById(`printer-select-${jobId}`);
+      const chosenPrinter = (selectEl && selectEl.value) || job?.printer_name || defaultPrinterName || printers[0].name;
+
+      setPrintProgress(true, 15, `Connecting to ${chosenPrinter}...`);
       await assignPrinter(jobId, chosenPrinter);
       await changeStatus(jobId, "PRINTING");
+
+      setPrintProgress(true, 45, `Sending ${jobId} to ${chosenPrinter}...`);
+      try {
+        const pRes = await fetch(`${PRINT_AGENT_URL}/print`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ jobId, printerName: chosenPrinter })
+        });
+        const pData = await pRes.json();
+        if (!pData.success) {
+          setPrintProgress(false);
+          await changeStatus(jobId, "APPROVED");
+          return showAlert("No printer connected", "error");
+        }
+      } catch (_) {
+        setPrintProgress(false);
+        await changeStatus(jobId, "APPROVED");
+        return showAlert("No printer connected", "error");
+      }
+
+      setPrintProgress(true, 85, `Printing on ${chosenPrinter}...`);
+      await new Promise(r => setTimeout(r, 900));
+      setPrintProgress(true, 100, `Completed on ${chosenPrinter}`);
+      await changeStatus(jobId, "COMPLETED");
+      setTimeout(() => setPrintProgress(false), 1800);
     }
 
     async function deleteJobRow(jobId) {
