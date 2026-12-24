@@ -3,1661 +3,790 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Soumya Instant Print Kiosk V1 | Soumya Infotech</title>
-
-  <!-- Google Fonts: Inter -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-
-  <!-- Tailwind CSS -->
+  <title>Soumya Instant Print Kiosk V1 — Soumya Infotech</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <script>
-    tailwind.config = {
-      theme: {
-        extend: {
-          fontFamily: { sans: ['Inter', 'sans-serif'] },
-          colors: {
-            brand: {
-              50: '#eef2ff',
-              100: '#e0e7ff',
-              500: '#4f46e5',
-              600: '#4338ca',
-              700: '#3730a3',
-              900: '#1e1b4b',
-            }
-          }
-        }
-      }
-    }
-  </script>
-
-  <!-- PDF.js CDN for client-side PDF page counting and live preview -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-  <!-- QRCode.js CDN for real scannable QR codes -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-  <!-- Lucide Icons -->
-  <script src="https://unpkg.com/lucide@latest"></script>
-
   <style>
-    body {
-      font-family: 'Inter', sans-serif;
-      -webkit-tap-highlight-color: transparent;
-      background-color: #f8fafc;
-    }
-    .touch-card {
-      transition: all 0.16s cubic-bezier(0.4, 0, 0.2, 1);
-    }
-    .touch-card:active {
-      transform: scale(0.985);
-    }
-    @keyframes progress-stripes {
-      0% { background-position: 1rem 0; }
-      100% { background-position: 0 0; }
-    }
-    .progress-striped {
-      background-image: linear-gradient(
-        45deg,
-        rgba(255, 255, 255, 0.22) 25%,
-        transparent 25%,
-        transparent 50%,
-        rgba(255, 255, 255, 0.22) 50%,
-        rgba(255, 255, 255, 0.22) 75%,
-        transparent 75%,
-        transparent
-      );
-      background-size: 1rem 1rem;
-      animation: progress-stripes 0.8s linear infinite;
-    }
-    .no-scrollbar::-webkit-scrollbar { display: none; }
-    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    body { background: #f8fafc; color: #0f172a; font-family: system-ui, -apple-system, sans-serif; }
+    .touch-btn { min-height: 48px; }
     @media print {
-      body * { visibility: hidden; }
-      #printableQrArea, #printableQrArea * { visibility: visible; }
-      #printableQrArea {
-        position: fixed;
-        inset: 0;
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        justify-content: center;
-        background: white;
-        z-index: 9999;
-      }
+      .no-print { display: none !important; }
+      body { background: #fff; }
     }
   </style>
 </head>
-<body class="min-h-screen flex flex-col text-slate-800 antialiased">
+<body class="min-h-screen flex flex-col">
 
-  <!-- ==================== GLOBAL HEADER ==================== -->
-  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200 shadow-sm">
-    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
-      <!-- Brand Identity -->
-      <div class="flex items-center gap-3 min-w-0">
-        <div class="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-gradient-to-br from-indigo-600 to-slate-900 flex items-center justify-center text-white shadow-md shrink-0">
-          <i data-lucide="printer" class="w-5 h-5 sm:w-6 sm:h-6"></i>
-        </div>
-        <div class="min-w-0">
-          <div class="flex items-center gap-2 flex-wrap">
-            <h1 class="text-base sm:text-lg font-extrabold text-slate-900 leading-tight truncate">
-              Soumya Instant Print Kiosk
-            </h1>
-            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200 shrink-0">
-              <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
-              <span id="headerKioskId">KIOSK-01</span>
-            </span>
-          </div>
-          <p class="text-[11px] sm:text-xs text-slate-500 font-medium">Soumya Infotech • Version 1.0</p>
+  <!-- Top Header -->
+  <header class="bg-slate-900 text-white border-b border-slate-800 no-print">
+    <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-indigo-600 flex items-center justify-center font-bold text-lg">S</div>
+        <div>
+          <h1 class="font-bold text-base leading-tight">Soumya Instant Print Kiosk V1</h1>
+          <p class="text-xs text-slate-400">Soumya Infotech • Multi-Tenant SaaS</p>
         </div>
       </div>
 
-      <!-- Dual View Switcher Tabs -->
-      <div class="flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200 w-full sm:w-auto">
-        <button type="button" id="tabCustomerBtn"
-          class="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-xs sm:text-sm font-bold transition shadow-sm bg-white text-indigo-700">
-          <i data-lucide="smartphone" class="w-4 h-4"></i>
-          <span>Customer Portal</span>
-        </button>
-        <button type="button" id="tabAdminBtn"
-          class="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-xs sm:text-sm font-bold transition text-slate-600 hover:text-slate-900 relative">
-          <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
-          <span>Admin Counter</span>
-          <span id="adminPendingBadge" class="hidden ml-0.5 px-1.5 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-500 text-white leading-none">0</span>
-        </button>
+      <div id="shopBadge" class="hidden sm:flex items-center gap-2 bg-slate-800 px-3 py-1.5 rounded-lg text-xs">
+        <span id="shopIdText" class="font-mono text-indigo-300 font-semibold"></span>
+        <span id="planBadge" class="px-2 py-0.5 rounded-full font-semibold bg-amber-500/20 text-amber-300">TRIAL</span>
+        <span id="trialCounterText" class="text-slate-300">0/10 jobs</span>
       </div>
-    </div>
 
-    <!-- Customer Step Indicator Bar (only shown in Customer Portal) -->
-    <div id="customerStepBar" class="border-t border-slate-100 bg-slate-50/90">
-      <div class="max-w-5xl mx-auto px-4 sm:px-6 py-2 flex items-center justify-between gap-2 overflow-x-auto no-scrollbar">
-        <button type="button" data-step-nav="1" class="step-pill flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-semibold transition shrink-0">
-          <span class="step-num w-5 h-5 rounded-full flex items-center justify-center text-[11px]">1</span>
-          <span>Upload Document</span>
-        </button>
-        <div class="h-px flex-1 bg-slate-200 min-w-[16px]"></div>
-        <button type="button" data-step-nav="2" class="step-pill flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-semibold transition shrink-0">
-          <span class="step-num w-5 h-5 rounded-full flex items-center justify-center text-[11px]">2</span>
-          <span>Configure &amp; Price</span>
-        </button>
-        <div class="h-px flex-1 bg-slate-200 min-w-[16px]"></div>
-        <button type="button" data-step-nav="3" class="step-pill flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-semibold transition shrink-0">
-          <span class="step-num w-5 h-5 rounded-full flex items-center justify-center text-[11px]">3</span>
-          <span>Job QR &amp; Status</span>
-        </button>
+      <div class="flex items-center gap-2">
+        <button onclick="switchTab('auth')" id="tab-auth" class="px-3 py-2 rounded-lg text-sm font-medium bg-slate-800 hover:bg-slate-700">Shop Login</button>
+        <button onclick="switchTab('customer')" id="tab-customer" class="px-3 py-2 rounded-lg text-sm font-medium bg-slate-800 hover:bg-slate-700">Customer Portal</button>
+        <button onclick="switchTab('admin')" id="tab-admin" class="px-3 py-2 rounded-lg text-sm font-medium bg-slate-800 hover:bg-slate-700">Admin Counter</button>
+        <button onclick="logoutShop()" id="logoutBtn" class="hidden px-3 py-2 rounded-lg text-sm font-medium bg-rose-600 hover:bg-rose-700">Logout</button>
       </div>
     </div>
   </header>
 
-  <!-- ==================== GLOBAL TOAST BANNER ==================== -->
-  <div class="max-w-6xl w-full mx-auto px-4 sm:px-6 pt-4">
-    <div id="toastBanner" class="hidden p-3.5 rounded-2xl border flex items-start gap-3 shadow-sm transition-all" role="alert">
-      <i data-lucide="info" class="w-5 h-5 shrink-0 mt-0.5"></i>
-      <div class="flex-1 text-sm font-medium" id="toastMessage"></div>
-      <button type="button" id="closeToastBtn" class="text-slate-400 hover:text-slate-600 p-0.5">
-        <i data-lucide="x" class="w-4 h-4"></i>
+  <!-- Global Alert Banner -->
+  <div id="alertBox" class="hidden max-w-7xl w-full mx-auto px-4 mt-4 no-print">
+    <div id="alertInner" class="p-3.5 rounded-xl border text-sm font-medium flex items-center justify-between gap-3">
+      <span id="alertMessage"></span>
+      <button onclick="hideAlert()" class="text-xs underline">Close</button>
+    </div>
+  </div>
+
+  <!-- Trial Expired / Plan Lock Banner -->
+  <div id="lockBanner" class="hidden max-w-7xl w-full mx-auto px-4 mt-4 no-print">
+    <div class="p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-900 flex flex-wrap items-center justify-between gap-4">
+      <div>
+        <h2 class="font-bold text-base">10-Job Free Trial Expired / Plan Locked</h2>
+        <p class="text-sm text-rose-700">New print jobs are blocked until payment verification. Submit your UPI UTR below to request activation.</p>
+      </div>
+      <button onclick="openPaymentModal()" class="touch-btn px-5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-semibold">
+        Activate Plan (UPI UTR)
       </button>
     </div>
   </div>
 
-  <!-- ==================== MAIN CONTENT ==================== -->
-  <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-5 sm:py-7">
+  <!-- Main Content -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 py-6">
 
-    <!-- ================================================================ -->
-    <!--                     VIEW 1: CUSTOMER PORTAL                      -->
-    <!-- ================================================================ -->
-    <div id="customerView" class="max-w-5xl mx-auto">
+    <!-- VIEW 1: SHOPKEEPER REGISTER / LOGIN -->
+    <section id="view-auth" class="max-w-xl mx-auto">
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6">
+        <div class="flex gap-2 mb-6 bg-slate-100 p-1 rounded-xl">
+          <button onclick="setAuthMode('login')" id="authModeLogin" class="flex-1 py-2.5 rounded-lg text-sm font-semibold bg-white shadow-sm">Shop Login</button>
+          <button onclick="setAuthMode('register')" id="authModeRegister" class="flex-1 py-2.5 rounded-lg text-sm font-semibold text-slate-600">Register (10 Free Jobs)</button>
+        </div>
 
-      <!-- STEP 1: UPLOAD DOCUMENT -->
-      <section id="step1Section" class="space-y-6">
-        <div class="bg-gradient-to-r from-indigo-600 via-indigo-700 to-slate-900 rounded-2xl p-5 sm:p-7 text-white shadow-md flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <!-- Login Form -->
+        <form id="loginForm" onsubmit="handleLogin(event)" class="space-y-4">
           <div>
-            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/15 text-[11px] font-semibold tracking-wide uppercase mb-2">
-              <i data-lucide="qr-code" class="w-3.5 h-3.5"></i> QR Entry Active • <span id="heroKioskId">KIOSK-01</span>
-            </span>
-            <h2 class="text-xl sm:text-2xl font-extrabold tracking-tight">Upload Your Document to Print</h2>
-            <p class="text-indigo-100 text-sm mt-1">No app installation required. Supports PDF, DOCX, JPG, PNG (Max 25 MB).</p>
+            <label class="block text-sm font-medium mb-1">Mobile Number</label>
+            <input type="tel" id="loginPhone" required placeholder="9876543210" class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
           </div>
-          <div class="flex flex-wrap gap-2 shrink-0">
-            <button type="button" id="customerOpenTrackBtn" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-white/15 hover:bg-white/25 text-white border border-white/25 font-semibold text-sm transition">
-              <i data-lucide="search" class="w-4 h-4"></i>
-              Track Job
-            </button>
-            <button type="button" id="customerOpenCounterQrBtn" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-white text-indigo-700 font-bold text-sm hover:bg-indigo-50 transition shadow-sm">
-              <i data-lucide="qr-code" class="w-4 h-4"></i>
-              Counter QR
-            </button>
-          </div>
-        </div>
-
-        <!-- Dropzone -->
-        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-8">
-          <input id="fileInput" type="file" accept=".pdf,.docx,.jpg,.jpeg,.png,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,image/jpeg,image/png" class="hidden" />
-
-          <div id="dropzone" tabindex="0" role="button" aria-label="Upload document"
-            class="border-2 border-dashed border-slate-300 hover:border-indigo-500 hover:bg-indigo-50/40 focus:border-indigo-500 focus:outline-none rounded-2xl p-8 sm:p-12 text-center cursor-pointer transition-all group">
-            <div class="w-16 h-16 mx-auto mb-4 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center group-hover:scale-105 transition-transform">
-              <i data-lucide="upload-cloud" class="w-8 h-8"></i>
-            </div>
-            <h3 class="text-lg font-bold text-slate-900">Tap to choose a document</h3>
-            <p class="text-sm text-slate-500 mt-1">or drag and drop your file here</p>
-            <div class="mt-5 flex flex-wrap items-center justify-center gap-2 text-xs font-semibold text-slate-600">
-              <span class="px-2.5 py-1 rounded-lg bg-slate-100 border border-slate-200">PDF</span>
-              <span class="px-2.5 py-1 rounded-lg bg-slate-100 border border-slate-200">DOCX</span>
-              <span class="px-2.5 py-1 rounded-lg bg-slate-100 border border-slate-200">JPG</span>
-              <span class="px-2.5 py-1 rounded-lg bg-slate-100 border border-slate-200">PNG</span>
-              <span class="px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 border border-indigo-200">Max 25 MB</span>
-            </div>
-          </div>
-
-          <!-- Inline Validation Error -->
-          <div id="uploadErrorBox" class="hidden mt-4 p-4 rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm flex items-start gap-3">
-            <i data-lucide="alert-circle" class="w-5 h-5 shrink-0 mt-0.5 text-red-600"></i>
-            <div>
-              <p class="font-bold">File Validation Failed</p>
-              <p id="uploadErrorText" class="text-red-600 mt-0.5"></p>
-            </div>
-          </div>
-
-          <!-- Processing Progress Bar -->
-          <div id="uploadProgressContainer" class="hidden mt-5 space-y-2">
-            <div class="flex items-center justify-between text-xs font-semibold text-slate-700">
-              <span id="uploadProgressLabel">Validating file...</span>
-              <span id="uploadProgressPct">0%</span>
-            </div>
-            <div class="w-full h-3 bg-slate-200 rounded-full overflow-hidden">
-              <div id="uploadProgressBar" class="h-full bg-indigo-600 progress-striped rounded-full transition-all duration-200" style="width: 0%"></div>
-            </div>
-          </div>
-        </div>
-
-        <!-- Feature Badges -->
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs text-slate-600">
-          <div class="bg-white p-4 rounded-xl border border-slate-200 flex items-start gap-3">
-            <i data-lucide="shield-check" class="w-5 h-5 text-emerald-600 shrink-0"></i>
-            <div>
-              <p class="font-bold text-slate-800">Strict Security Validation</p>
-              <p class="mt-0.5">Only safe PDF, DOCX, JPG, and PNG files up to 25 MB allowed.</p>
-            </div>
-          </div>
-          <div class="bg-white p-4 rounded-xl border border-slate-200 flex items-start gap-3">
-            <i data-lucide="lock" class="w-5 h-5 text-indigo-600 shrink-0"></i>
-            <div>
-              <p class="font-bold text-slate-800">Verified Payment Only</p>
-              <p class="mt-0.5">Printing starts strictly after Admin approves counter payment.</p>
-            </div>
-          </div>
-          <div class="bg-white p-4 rounded-xl border border-slate-200 flex items-start gap-3">
-            <i data-lucide="qr-code" class="w-5 h-5 text-blue-600 shrink-0"></i>
-            <div>
-              <p class="font-bold text-slate-800">Live Job Tracking QR</p>
-              <p class="mt-0.5">Get a scannable QR receipt immediately after submitting.</p>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- STEP 2: CONFIGURE PRINT OPTIONS -->
-      <section id="step2Section" class="hidden space-y-6">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
-            <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900">Configure Print Settings</h2>
-            <p class="text-sm text-slate-500">Preview your document and pick your paper, colour, sides, and copies.</p>
+            <label class="block text-sm font-medium mb-1">Password</label>
+            <input type="password" id="loginPassword" required placeholder="••••••••" class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
           </div>
-          <button type="button" id="changeFileBtn" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-white border border-slate-300 text-slate-700 font-semibold text-sm hover:bg-slate-50 transition self-start sm:self-auto">
-            <i data-lucide="refresh-cw" class="w-4 h-4"></i>
-            Change File
-          </button>
-        </div>
+          <button type="submit" class="w-full touch-btn rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold">Login to Dashboard</button>
+        </form>
 
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          <!-- Preview Card -->
-          <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-            <div class="px-4 py-3 border-b border-slate-100 bg-slate-50 flex items-center justify-between gap-2">
-              <div class="flex items-center gap-2 min-w-0">
-                <i data-lucide="eye" class="w-4 h-4 text-indigo-600 shrink-0"></i>
-                <span class="text-xs font-bold uppercase tracking-wider text-slate-600 truncate">Document Preview</span>
-              </div>
-              <span id="previewTypeBadge" class="px-2 py-0.5 rounded-md text-[11px] font-bold bg-indigo-100 text-indigo-700 uppercase">PDF</span>
+        <!-- Register Form -->
+        <form id="registerForm" onsubmit="handleRegister(event)" class="space-y-4 hidden">
+          <div>
+            <label class="block text-sm font-medium mb-1">Shop Name</label>
+            <input type="text" id="regShopName" required placeholder="Swati Xerox & Print Kiosk" class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div>
+            <label class="block text-sm font-medium mb-1">Owner Name</label>
+            <input type="text" id="regOwnerName" required placeholder="Mukesh Kumar Nayak" class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div>
+            <label class="block text-sm font-medium mb-1">Mobile Number</label>
+            <input type="tel" id="regPhone" required placeholder="9876543210" class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div>
+            <label class="block text-sm font-medium mb-1">Create Password</label>
+            <input type="password" id="regPassword" required minlength="4" placeholder="Minimum 4 characters" class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <button type="submit" class="w-full touch-btn rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold">Create Shop & Start 10-Job Trial</button>
+        </form>
+      </div>
+    </section>
+
+    <!-- VIEW 2: CUSTOMER PORTAL -->
+    <section id="view-customer" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <!-- Left: Upload & Print Config -->
+      <div class="lg:col-span-7 space-y-5">
+        <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-4">
+            <div>
+              <h2 class="text-xl font-bold">Upload Document</h2>
+              <p class="text-sm text-slate-500">PDF, DOCX, JPG, PNG • Max 25 MB • No app required</p>
             </div>
-
-            <div class="p-4 bg-slate-100 flex items-center justify-center min-h-[280px] sm:min-h-[340px] relative">
-              <canvas id="pdfPreviewCanvas" class="hidden max-w-full max-h-[340px] rounded-lg shadow-md bg-white border border-slate-200"></canvas>
-              <img id="imagePreview" alt="Document preview" class="hidden max-w-full max-h-[340px] rounded-lg shadow-md object-contain bg-white border border-slate-200" />
-              <div id="docxPreviewCard" class="hidden w-full max-w-xs bg-white rounded-2xl border border-slate-200 p-6 text-center shadow-sm">
-                <div class="w-16 h-16 mx-auto mb-3 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center">
-                  <i data-lucide="file-text" class="w-9 h-9"></i>
-                </div>
-                <p id="docxFileName" class="text-sm font-bold text-slate-900 break-words">document.docx</p>
-                <p id="docxFileSize" class="text-xs text-slate-500 mt-1">0.0 MB • Word Document</p>
-                <div class="mt-4 p-3 rounded-xl bg-amber-50 border border-amber-200 text-left text-xs text-amber-800">
-                  <p class="font-bold mb-1">Confirm Page Count</p>
-                  <p>Enter total pages for your Word document:</p>
-                  <div class="mt-2.5 flex items-center justify-between gap-2">
-                    <label for="docxPageCountInput" class="font-semibold text-amber-900">Pages:</label>
-                    <input id="docxPageCountInput" type="number" min="1" max="500" value="1"
-                      class="w-24 px-3 py-1.5 rounded-lg border border-amber-300 bg-white text-slate-900 font-bold text-center focus:outline-none focus:ring-2 focus:ring-indigo-500" />
-                  </div>
-                </div>
-              </div>
-              <span id="previewPageTag" class="hidden absolute bottom-3 right-3 px-2.5 py-1 rounded-full bg-slate-900/75 text-white text-[11px] font-medium backdrop-blur">
-                Page 1 Preview
-              </span>
-            </div>
-
-            <div class="p-4 border-t border-slate-100 space-y-2 text-xs">
-              <div class="flex items-center justify-between gap-2">
-                <span class="text-slate-500">File Name</span>
-                <span id="metaFileName" class="font-semibold text-slate-900 truncate max-w-[65%]">-</span>
-              </div>
-              <div class="flex items-center justify-between gap-2">
-                <span class="text-slate-500">File Size</span>
-                <span id="metaFileSize" class="font-semibold text-slate-900">-</span>
-              </div>
-              <div class="flex items-center justify-between gap-2">
-                <span class="text-slate-500">Total Pages</span>
-                <span id="metaTotalPages" class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-bold border border-emerald-200">1 page</span>
-              </div>
+            <div class="flex items-center gap-2">
+              <label class="text-xs font-semibold text-slate-500">Shop ID:</label>
+              <input type="text" id="custShopId" placeholder="SHP-1001" onchange="syncCustomerShop(this.value)" class="w-28 px-3 py-1.5 rounded-lg border border-slate-300 font-mono text-sm" />
             </div>
           </div>
 
-          <!-- Print Options + Price Summary -->
-          <div class="lg:col-span-7 space-y-5">
-            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6 space-y-6">
-              <!-- Color Mode -->
+          <div>
+            <label class="block text-sm font-medium mb-1">Customer Name (Optional)</label>
+            <input type="text" id="custName" placeholder="Walk-in Customer" class="w-full px-4 py-3 rounded-xl border border-slate-300" />
+          </div>
+
+          <!-- Dropzone -->
+          <label class="block border-2 border-dashed border-slate-300 hover:border-indigo-500 rounded-2xl p-8 text-center cursor-pointer transition bg-slate-50">
+            <input type="file" id="fileInput" accept=".pdf,.docx,.jpg,.jpeg,.png" class="hidden" onchange="handleFileSelect(event)" />
+            <p class="font-semibold text-slate-800">Tap to choose PDF, DOCX, JPG, or PNG</p>
+            <p class="text-xs text-slate-500 mt-1">Automatic page count & preview for PDF and images</p>
+          </label>
+
+          <!-- Upload Progress -->
+          <div id="progressWrap" class="hidden space-y-1.5">
+            <div class="flex justify-between text-xs font-medium text-slate-600">
+              <span id="progressLabel">Validating...</span>
+              <span id="progressPercent">0%</span>
+            </div>
+            <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+              <div id="progressBar" class="h-full bg-indigo-600 w-0 transition-all duration-300"></div>
+            </div>
+          </div>
+
+          <!-- Print Settings -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-semibold uppercase text-slate-500 mb-2">Color Mode</label>
+              <div class="grid grid-cols-2 gap-2">
+                <button type="button" onclick="setOption('color','BW')" id="opt-color-BW" class="touch-btn rounded-xl border-2 border-indigo-600 bg-indigo-50 text-indigo-700 font-semibold text-sm">B&amp;W (₹2/pg)</button>
+                <button type="button" onclick="setOption('color','COLOR')" id="opt-color-COLOR" class="touch-btn rounded-xl border border-slate-200 font-semibold text-sm">Colour (₹10/pg)</button>
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold uppercase text-slate-500 mb-2">Paper Size</label>
+              <div class="grid grid-cols-2 gap-2">
+                <button type="button" onclick="setOption('paper','A4')" id="opt-paper-A4" class="touch-btn rounded-xl border-2 border-indigo-600 bg-indigo-50 text-indigo-700 font-semibold text-sm">A4</button>
+                <button type="button" onclick="setOption('paper','LEGAL')" id="opt-paper-LEGAL" class="touch-btn rounded-xl border border-slate-200 font-semibold text-sm">Legal (+₹1)</button>
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold uppercase text-slate-500 mb-2">Sides</label>
+              <div class="grid grid-cols-2 gap-2">
+                <button type="button" onclick="setOption('sides','SINGLE')" id="opt-sides-SINGLE" class="touch-btn rounded-xl border-2 border-indigo-600 bg-indigo-50 text-indigo-700 font-semibold text-sm">Single-Sided</button>
+                <button type="button" onclick="setOption('sides','DOUBLE')" id="opt-sides-DOUBLE" class="touch-btn rounded-xl border border-slate-200 font-semibold text-sm">Double (-10%)</button>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
               <div>
-                <label class="block text-sm font-bold text-slate-900 mb-2.5">1. Color Mode</label>
-                <div class="grid grid-cols-2 gap-3">
-                  <button type="button" data-option="colorMode" data-value="BW"
-                    class="opt-btn touch-card p-4 rounded-xl border-2 text-left flex flex-col gap-1">
-                    <div class="flex items-center justify-between w-full">
-                      <span class="w-8 h-8 rounded-lg bg-slate-900 text-white flex items-center justify-center">
-                        <i data-lucide="contrast" class="w-4 h-4"></i>
-                      </span>
-                      <span class="opt-check w-5 h-5 rounded-full border-2 border-slate-300 flex items-center justify-center"></span>
-                    </div>
-                    <span class="font-bold text-slate-900 text-sm sm:text-base mt-1">Black &amp; White</span>
-                    <span class="text-xs text-slate-500">A4 ₹2/pg • Legal ₹3/pg</span>
-                  </button>
-                  <button type="button" data-option="colorMode" data-value="COLOR"
-                    class="opt-btn touch-card p-4 rounded-xl border-2 text-left flex flex-col gap-1">
-                    <div class="flex items-center justify-between w-full">
-                      <span class="w-8 h-8 rounded-lg bg-gradient-to-tr from-pink-500 via-indigo-500 to-cyan-400 text-white flex items-center justify-center">
-                        <i data-lucide="palette" class="w-4 h-4"></i>
-                      </span>
-                      <span class="opt-check w-5 h-5 rounded-full border-2 border-slate-300 flex items-center justify-center"></span>
-                    </div>
-                    <span class="font-bold text-slate-900 text-sm sm:text-base mt-1">Colour</span>
-                    <span class="text-xs text-slate-500">A4 ₹10/pg • Legal ₹11/pg</span>
-                  </button>
-                </div>
+                <label class="block text-xs font-semibold uppercase text-slate-500 mb-1">Copies</label>
+                <input type="number" id="copiesInput" min="1" max="500" value="1" oninput="recalcPrice()" class="w-full touch-btn px-3 rounded-xl border border-slate-300 font-semibold" />
               </div>
-
-              <!-- Paper Size -->
               <div>
-                <label class="block text-sm font-bold text-slate-900 mb-2.5">2. Paper Size</label>
-                <div class="grid grid-cols-2 gap-3">
-                  <button type="button" data-option="paperSize" data-value="A4"
-                    class="opt-btn touch-card p-4 rounded-xl border-2 text-left flex items-center justify-between gap-2">
-                    <div>
-                      <span class="font-bold text-slate-900 block text-sm sm:text-base">A4</span>
-                      <span class="text-xs text-slate-500">Standard (210 × 297 mm)</span>
-                    </div>
-                    <span class="opt-check w-5 h-5 rounded-full border-2 border-slate-300 shrink-0"></span>
-                  </button>
-                  <button type="button" data-option="paperSize" data-value="LEGAL"
-                    class="opt-btn touch-card p-4 rounded-xl border-2 text-left flex items-center justify-between gap-2">
-                    <div>
-                      <span class="font-bold text-slate-900 block text-sm sm:text-base">Legal</span>
-                      <span class="text-xs text-slate-500">+₹1/page (216 × 356 mm)</span>
-                    </div>
-                    <span class="opt-check w-5 h-5 rounded-full border-2 border-slate-300 shrink-0"></span>
-                  </button>
-                </div>
+                <label class="block text-xs font-semibold uppercase text-slate-500 mb-1">Page Range</label>
+                <input type="text" id="pageRangeInput" value="ALL" placeholder="ALL or 1-3, 5" oninput="recalcPrice()" class="w-full touch-btn px-3 rounded-xl border border-slate-300 text-sm" />
               </div>
-
-              <!-- Sides -->
-              <div>
-                <label class="block text-sm font-bold text-slate-900 mb-2.5">3. Print Sides</label>
-                <div class="grid grid-cols-2 gap-3">
-                  <button type="button" data-option="sides" data-value="SINGLE"
-                    class="opt-btn touch-card p-4 rounded-xl border-2 text-left flex items-center justify-between gap-2">
-                    <div>
-                      <span class="font-bold text-slate-900 block text-sm sm:text-base">Single-Sided</span>
-                      <span class="text-xs text-slate-500">Front side only</span>
-                    </div>
-                    <span class="opt-check w-5 h-5 rounded-full border-2 border-slate-300 shrink-0"></span>
-                  </button>
-                  <button type="button" data-option="sides" data-value="DOUBLE"
-                    class="opt-btn touch-card p-4 rounded-xl border-2 text-left flex items-center justify-between gap-2">
-                    <div>
-                      <span class="font-bold text-slate-900 block text-sm sm:text-base">Double-Sided</span>
-                      <span class="text-xs text-emerald-600 font-semibold">10% duplex discount</span>
-                    </div>
-                    <span class="opt-check w-5 h-5 rounded-full border-2 border-slate-300 shrink-0"></span>
-                  </button>
-                </div>
-              </div>
-
-              <!-- Page Range & Copies -->
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-5 pt-1">
-                <div>
-                  <label class="block text-sm font-bold text-slate-900 mb-2.5">4. Page Range</label>
-                  <div class="grid grid-cols-2 gap-2 mb-2.5">
-                    <button type="button" data-option="rangeMode" data-value="ALL"
-                      class="opt-btn touch-card py-2.5 px-3 rounded-xl border-2 text-xs sm:text-sm font-semibold text-center">
-                      All Pages
-                    </button>
-                    <button type="button" data-option="rangeMode" data-value="CUSTOM"
-                      class="opt-btn touch-card py-2.5 px-3 rounded-xl border-2 text-xs sm:text-sm font-semibold text-center">
-                      Custom Range
-                    </button>
-                  </div>
-                  <div id="customRangeWrapper" class="hidden">
-                    <input id="customRangeInput" type="text" placeholder="e.g. 1-3, 5"
-                      class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500" />
-                    <p id="rangeErrorText" class="hidden text-xs font-medium text-red-600 mt-1.5"></p>
-                  </div>
-                </div>
-
-                <div>
-                  <label class="block text-sm font-bold text-slate-900 mb-2.5">5. Number of Copies</label>
-                  <div class="flex items-center justify-between bg-slate-50 border border-slate-200 rounded-xl p-1.5">
-                    <button type="button" id="copiesMinusBtn" aria-label="Decrease copies"
-                      class="w-12 h-11 rounded-lg bg-white border border-slate-200 text-slate-800 font-bold text-xl flex items-center justify-center hover:bg-slate-100 active:scale-95 transition shadow-sm">−</button>
-                    <input id="copiesInput" type="number" min="1" max="100" value="1" aria-label="Copies"
-                      class="w-16 text-center bg-transparent font-extrabold text-lg text-slate-900 focus:outline-none" />
-                    <button type="button" id="copiesPlusBtn" aria-label="Increase copies"
-                      class="w-12 h-11 rounded-lg bg-indigo-600 text-white font-bold text-xl flex items-center justify-center hover:bg-indigo-700 active:scale-95 transition shadow-sm">+</button>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <!-- Live Price Summary -->
-            <div class="bg-slate-900 text-white rounded-2xl p-5 sm:p-6 shadow-lg space-y-4">
-              <div class="flex items-center justify-between border-b border-slate-700 pb-3">
-                <h3 class="text-sm font-bold uppercase tracking-wider text-indigo-300 flex items-center gap-2">
-                  <i data-lucide="receipt" class="w-4 h-4"></i> Price Breakdown
-                </h3>
-                <span id="summaryDiscountBadge" class="hidden px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 text-[11px] font-bold">
-                  Duplex 10% OFF
-                </span>
-              </div>
-
-              <div class="grid grid-cols-2 gap-y-2 text-sm">
-                <span class="text-slate-400">Effective Pages</span>
-                <span id="summaryPages" class="text-right font-semibold">1 page</span>
-                <span class="text-slate-400">Paper &amp; Color</span>
-                <span id="summaryMode" class="text-right font-semibold">A4 • B&amp;W (₹2/pg)</span>
-                <span class="text-slate-400">Print Sides</span>
-                <span id="summarySides" class="text-right font-semibold">Single-Sided</span>
-                <span class="text-slate-400">Copies</span>
-                <span id="summaryCopies" class="text-right font-semibold">1</span>
-              </div>
-
-              <div class="border-t border-slate-700 pt-4 flex items-center justify-between">
-                <div>
-                  <p class="text-xs text-slate-400 uppercase font-semibold">Total Payable</p>
-                  <p class="text-[11px] text-amber-300 mt-0.5">Status after upload: PAYMENT_PENDING</p>
-                </div>
-                <div id="summaryTotal" class="text-3xl sm:text-4xl font-extrabold tracking-tight text-white">₹2.00</div>
-              </div>
-
-              <div id="submitProgressBox" class="hidden space-y-2 pt-1">
-                <div class="flex justify-between text-xs font-semibold text-indigo-200">
-                  <span id="submitProgressLabel">Uploading job...</span>
-                  <span id="submitProgressPct">0%</span>
-                </div>
-                <div class="w-full h-3 bg-slate-700 rounded-full overflow-hidden">
-                  <div id="submitProgressBar" class="h-full bg-emerald-400 progress-striped rounded-full transition-all duration-150" style="width: 0%"></div>
-                </div>
-              </div>
-
-              <button type="button" id="createJobBtn"
-                class="w-full py-4 rounded-xl bg-gradient-to-r from-indigo-500 to-blue-500 hover:from-indigo-400 hover:to-blue-400 text-white font-bold text-base shadow-lg active:scale-[0.99] transition flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed">
-                <i data-lucide="send" class="w-5 h-5"></i>
-                <span>Create Print Job</span>
-              </button>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- STEP 3: JOB TRACKING QR & LIVE STATUS -->
-      <section id="step3Section" class="hidden max-w-2xl mx-auto space-y-6">
-        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-          <!-- Dynamic Header -->
-          <div class="bg-gradient-to-r from-indigo-600 to-slate-900 p-6 text-white text-center">
-            <p class="text-xs font-semibold uppercase tracking-widest text-indigo-200">Unique Print Job ID</p>
-            <h2 id="trackerJobId" class="text-3xl font-extrabold tracking-tight mt-1 font-mono">SIP-1004</h2>
-            <div class="mt-3 flex items-center justify-center gap-2 flex-wrap">
-              <span id="trackerStatusBadge" class="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-amber-400 text-amber-950 text-xs font-extrabold uppercase tracking-wide shadow-sm">
-                PAYMENT_PENDING
-              </span>
-              <button type="button" id="refreshStatusBtn" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/20 hover:bg-white/30 text-white text-xs font-semibold transition">
-                <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
-                Refresh Status
-              </button>
-              <button type="button" id="copyJobIdBtn" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/20 hover:bg-white/30 text-white text-xs font-semibold transition">
-                <i data-lucide="copy" class="w-3.5 h-3.5"></i>
-                Copy ID
-              </button>
             </div>
           </div>
 
-          <div class="p-5 sm:p-6 space-y-6">
-            <!-- REAL SCANNABLE JOB TRACKING QR CODE -->
-            <div class="flex flex-col sm:flex-row items-center gap-5 p-4 rounded-2xl bg-slate-50 border border-slate-200">
-              <div id="jobTrackingQrCanvas" class="p-2.5 bg-white border-2 border-indigo-100 rounded-xl shadow-sm shrink-0"></div>
-              <div class="text-center sm:text-left space-y-1.5">
-                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 text-[11px] font-bold">
-                  <i data-lucide="qr-code" class="w-3 h-3"></i> Job Tracking QR Code
-                </span>
-                <p class="text-sm font-bold text-slate-900">Show this QR at the Print Counter</p>
-                <p class="text-xs text-slate-500">Admin scans this QR to verify your Job ID, approve cash payment, and start printing.</p>
-                <p class="text-lg font-extrabold text-indigo-700 pt-1">Amount Due: <span id="trackerTotal">₹0.00</span></p>
-              </div>
+          <!-- Price Summary & Submit -->
+          <div class="bg-slate-900 text-white rounded-2xl p-5 flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <p class="text-xs text-slate-400">Estimated Total (<span id="summaryPages">0</span> pages)</p>
+              <p class="text-3xl font-bold">₹<span id="totalPrice">0</span></p>
+              <p class="text-xs text-amber-300 mt-0.5">Status after submit: PAYMENT_PENDING (Pay at counter)</p>
             </div>
-
-            <!-- Payment Warning / Live Status Message -->
-            <div id="trackerStatusNotice" class="p-4 rounded-xl bg-amber-50 border-2 border-amber-300 flex items-start gap-3">
-              <i data-lucide="shield-alert" class="w-6 h-6 text-amber-600 shrink-0 mt-0.5"></i>
-              <div class="text-sm">
-                <p id="trackerNoticeTitle" class="font-bold text-amber-900">Payment Verification Pending</p>
-                <p id="trackerNoticeText" class="text-amber-800 mt-0.5">Proceed to the counter for Cash Approval. Printing will NOT start until Admin verifies payment.</p>
-              </div>
-            </div>
-
-            <!-- Workflow Timeline -->
-            <div id="trackerTimeline" class="space-y-3"></div>
-
-            <!-- Receipt Details -->
-            <div class="bg-slate-50 rounded-xl border border-slate-200 p-4 text-sm space-y-2">
-              <div class="flex justify-between gap-2">
-                <span class="text-slate-500">Kiosk ID</span>
-                <span id="trackerKioskId" class="font-semibold text-slate-900">KIOSK-01</span>
-              </div>
-              <div class="flex justify-between gap-2">
-                <span class="text-slate-500">Document</span>
-                <span id="trackerFileName" class="font-semibold text-slate-900 truncate max-w-[60%]">-</span>
-              </div>
-              <div class="flex justify-between gap-2">
-                <span class="text-slate-500">Configuration</span>
-                <span id="trackerConfig" class="font-semibold text-slate-900 text-right">-</span>
-              </div>
-              <div class="flex justify-between gap-2">
-                <span class="text-slate-500">Submitted</span>
-                <span id="trackerUploadTime" class="font-semibold text-slate-900">-</span>
-              </div>
-            </div>
-
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <button type="button" id="startNewJobBtn"
-                class="py-3.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm transition flex items-center justify-center gap-2">
-                <i data-lucide="plus-circle" class="w-4 h-4"></i>
-                Upload Another Document
-              </button>
-              <button type="button" id="jumpToAdminBtn"
-                class="py-3.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 font-bold text-sm transition flex items-center justify-center gap-2">
-                <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
-                Open Admin Counter
-              </button>
-            </div>
+            <button onclick="submitPrintJob()" id="submitJobBtn" class="touch-btn px-6 py-3 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-bold">
+              Submit Print Job
+            </button>
           </div>
-        </div>
-      </section>
-    </div>
-
-    <!-- ================================================================ -->
-    <!--                 VIEW 2: ADMIN COUNTER DASHBOARD                  -->
-    <!-- ================================================================ -->
-    <div id="adminView" class="hidden space-y-6">
-      <!-- Top Bar -->
-      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900 flex items-center gap-2">
-            Admin Counter Dashboard
-            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">Live Sync</span>
-          </h2>
-          <p class="text-sm text-slate-500">Approve cash payments, send jobs to printer, and manage the retail kiosk queue.</p>
-        </div>
-        <div class="flex flex-wrap gap-2">
-          <button type="button" id="adminOpenCounterQrBtn"
-            class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow-sm transition">
-            <i data-lucide="qr-code" class="w-4 h-4"></i>
-            Counter Entry QR Code
-          </button>
-          <button type="button" id="adminRefreshBtn"
-            class="inline-flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-xl bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 font-semibold text-sm transition">
-            <i data-lucide="refresh-cw" class="w-4 h-4"></i>
-            Refresh
-          </button>
         </div>
       </div>
 
-      <!-- KPI Summary Cards -->
-      <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm">
-          <div class="flex items-center justify-between">
-            <p class="text-xs font-bold uppercase tracking-wider text-slate-500">Total Jobs</p>
-            <span class="w-8 h-8 rounded-lg bg-slate-100 text-slate-700 flex items-center justify-center">
-              <i data-lucide="layers" class="w-4 h-4"></i>
-            </span>
+      <!-- Right: Preview & Job Tracking QR -->
+      <div class="lg:col-span-5 space-y-5">
+        <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
+          <h3 class="font-bold text-base mb-3">Document Preview</h3>
+          <div id="previewContainer" class="min-h-[260px] rounded-xl bg-slate-100 flex flex-col items-center justify-center p-4 text-center text-slate-500 text-sm">
+            No document selected yet.
           </div>
-          <p id="kpiTotal" class="text-3xl font-extrabold text-slate-900 mt-2">0</p>
-          <p class="text-xs text-slate-500 mt-1">All kiosk submissions</p>
+          <div id="fileMeta" class="hidden mt-3 text-xs text-slate-600 flex justify-between">
+            <span id="metaFileName" class="font-semibold truncate"></span>
+            <span id="metaPages" class="font-mono"></span>
+          </div>
         </div>
 
-        <div class="bg-amber-50 rounded-2xl border border-amber-200 p-4 sm:p-5 shadow-sm">
-          <div class="flex items-center justify-between">
-            <p class="text-xs font-bold uppercase tracking-wider text-amber-800">Payment Pending</p>
-            <span class="w-8 h-8 rounded-lg bg-amber-200/70 text-amber-800 flex items-center justify-center">
-              <i data-lucide="indian-rupee" class="w-4 h-4"></i>
-            </span>
-          </div>
-          <p id="kpiPaymentPending" class="text-3xl font-extrabold text-amber-900 mt-2">0</p>
-          <p class="text-xs text-amber-700 mt-1">Awaiting cash approval</p>
+        <div id="jobReceiptCard" class="hidden bg-white rounded-2xl border-2 border-indigo-200 p-6 shadow-sm text-center space-y-3">
+          <span class="inline-block px-3 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800">PAYMENT_PENDING</span>
+          <h3 class="text-lg font-bold">Print Job Created</h3>
+          <p class="font-mono text-2xl font-extrabold text-indigo-600" id="createdJobId"></p>
+          <div id="jobQrBox" class="flex justify-center py-2"></div>
+          <p class="text-xs text-slate-500">Show this QR / Job ID at the counter to pay cash and start printing.</p>
         </div>
+      </div>
+    </section>
 
-        <div class="bg-blue-50 rounded-2xl border border-blue-200 p-4 sm:p-5 shadow-sm">
-          <div class="flex items-center justify-between">
-            <p class="text-xs font-bold uppercase tracking-wider text-blue-800">Approved / Printing</p>
-            <span class="w-8 h-8 rounded-lg bg-blue-200/70 text-blue-800 flex items-center justify-center">
-              <i data-lucide="printer" class="w-4 h-4"></i>
-            </span>
-          </div>
-          <p id="kpiActive" class="text-3xl font-extrabold text-blue-900 mt-2">0</p>
-          <p class="text-xs text-blue-700 mt-1">Ready or actively printing</p>
+    <!-- VIEW 3: ADMIN COUNTER DASHBOARD -->
+    <section id="view-admin" class="hidden space-y-6">
+      <!-- KPI Row -->
+      <div class="grid grid-cols-2 lg:grid-cols-5 gap-4">
+        <div class="bg-white p-4 rounded-2xl border border-slate-200">
+          <p class="text-xs text-slate-500">Total Jobs</p>
+          <p id="kpiTotal" class="text-2xl font-bold mt-1">0</p>
         </div>
-
-        <div class="bg-emerald-50 rounded-2xl border border-emerald-200 p-4 sm:p-5 shadow-sm">
-          <div class="flex items-center justify-between">
-            <p class="text-xs font-bold uppercase tracking-wider text-emerald-800">Completed Jobs</p>
-            <span class="w-8 h-8 rounded-lg bg-emerald-200/70 text-emerald-800 flex items-center justify-center">
-              <i data-lucide="check-circle-2" class="w-4 h-4"></i>
-            </span>
-          </div>
-          <p id="kpiCompleted" class="text-3xl font-extrabold text-emerald-900 mt-2">0</p>
-          <p class="text-xs text-emerald-700 mt-1">Collected by customer</p>
+        <div class="bg-white p-4 rounded-2xl border border-amber-200 bg-amber-50/40">
+          <p class="text-xs text-amber-700">Pending Payment</p>
+          <p id="kpiPending" class="text-2xl font-bold text-amber-700 mt-1">0</p>
+        </div>
+        <div class="bg-white p-4 rounded-2xl border border-blue-200 bg-blue-50/40">
+          <p class="text-xs text-blue-700">Approved</p>
+          <p id="kpiApproved" class="text-2xl font-bold text-blue-700 mt-1">0</p>
+        </div>
+        <div class="bg-white p-4 rounded-2xl border border-indigo-200 bg-indigo-50/40">
+          <p class="text-xs text-indigo-700">Printing</p>
+          <p id="kpiPrinting" class="text-2xl font-bold text-indigo-700 mt-1">0</p>
+        </div>
+        <div class="bg-white p-4 rounded-2xl border border-emerald-200 bg-emerald-50/40">
+          <p class="text-xs text-emerald-700">Completed</p>
+          <p id="kpiCompleted" class="text-2xl font-bold text-emerald-700 mt-1">0</p>
         </div>
       </div>
 
-      <!-- Filter Tabs & Search Bar -->
-      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 space-y-4">
-        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
-          <!-- Status Filter Tabs -->
-          <div id="adminFilterTabs" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1 md:pb-0">
-            <button type="button" data-filter="ALL" class="filter-tab px-3.5 py-2 rounded-xl text-xs font-bold transition shrink-0">All Jobs</button>
-            <button type="button" data-filter="PENDING" class="filter-tab px-3.5 py-2 rounded-xl text-xs font-bold transition shrink-0">Pending / Uploaded</button>
-            <button type="button" data-filter="PAYMENT_PENDING" class="filter-tab px-3.5 py-2 rounded-xl text-xs font-bold transition shrink-0">Payment Pending</button>
-            <button type="button" data-filter="APPROVED" class="filter-tab px-3.5 py-2 rounded-xl text-xs font-bold transition shrink-0">Approved</button>
-            <button type="button" data-filter="PRINTING" class="filter-tab px-3.5 py-2 rounded-xl text-xs font-bold transition shrink-0">Printing</button>
-            <button type="button" data-filter="COMPLETED" class="filter-tab px-3.5 py-2 rounded-xl text-xs font-bold transition shrink-0">Completed</button>
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Counter QR Sticker -->
+        <div class="lg:col-span-4 bg-white rounded-2xl border border-slate-200 p-6 shadow-sm text-center space-y-4">
+          <h3 class="font-bold text-base">Counter Entry QR Sticker</h3>
+          <p class="text-xs text-slate-500">Customers scan to open your shop portal directly.</p>
+          <div id="counterQrBox" class="flex justify-center py-2"></div>
+          <p id="counterQrUrl" class="text-[11px] font-mono bg-slate-100 p-2 rounded-lg break-all text-slate-600"></p>
+          <div class="grid grid-cols-2 gap-2 no-print">
+            <button onclick="downloadCounterQr()" class="touch-btn rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold">Download PNG</button>
+            <button onclick="window.print()" class="touch-btn rounded-xl border border-slate-300 hover:bg-slate-50 text-sm font-semibold">Print Sticker</button>
           </div>
-
-          <!-- Search Input -->
-          <div class="relative w-full md:w-72 shrink-0">
-            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
-            <input id="adminSearchInput" type="text" placeholder="Search Job ID or file name..."
-              class="w-full pl-10 pr-4 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
-          </div>
+          <button onclick="openPaymentModal()" class="w-full touch-btn rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold no-print">
+            Submit UPI UTR (Upgrade Plan)
+          </button>
         </div>
 
-        <!-- Jobs Table / Responsive Card List -->
-        <div id="adminJobsList" class="space-y-3"></div>
+        <!-- Jobs Queue Table -->
+        <div class="lg:col-span-8 bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="flex flex-wrap gap-1.5" id="filterTabs">
+              <button onclick="setFilter('ALL')" data-filter="ALL" class="filter-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-900 text-white">All</button>
+              <button onclick="setFilter('PAYMENT_PENDING')" data-filter="PAYMENT_PENDING" class="filter-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-700">Pending Payment</button>
+              <button onclick="setFilter('APPROVED')" data-filter="APPROVED" class="filter-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-700">Approved</button>
+              <button onclick="setFilter('PRINTING')" data-filter="PRINTING" class="filter-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-700">Printing</button>
+              <button onclick="setFilter('COMPLETED')" data-filter="COMPLETED" class="filter-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-700">Completed</button>
+            </div>
+            <div class="flex gap-2">
+              <input type="text" id="searchJobs" oninput="renderJobsTable()" placeholder="Search Job ID / File..." class="px-3 py-1.5 rounded-lg border border-slate-300 text-sm" />
+              <button onclick="loadJobs()" class="px-3 py-1.5 rounded-lg bg-indigo-50 text-indigo-700 text-xs font-bold hover:bg-indigo-100">Refresh</button>
+            </div>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-sm">
+              <thead>
+                <tr class="border-b border-slate-200 text-xs uppercase text-slate-500">
+                  <th class="py-2.5 pr-3">Job ID</th>
+                  <th class="py-2.5 pr-3">File &amp; Specs</th>
+                  <th class="py-2.5 pr-3">Amount</th>
+                  <th class="py-2.5 pr-3">Status</th>
+                  <th class="py-2.5 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="jobsTableBody" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
       </div>
-    </div>
+    </section>
+
   </main>
 
-  <!-- ==================== FOOTER ==================== -->
-  <footer class="border-t border-slate-200 bg-white mt-auto">
-    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
-      <p class="font-bold text-slate-700">Powered by SoumyaInfotech</p>
-      <p>Soumya Instant Print Kiosk V1 • Customer Portal &amp; Admin Counter Dashboard</p>
+  <!-- UPI Payment Activation Modal -->
+  <div id="paymentModal" class="hidden fixed inset-0 bg-slate-900/60 flex items-center justify-center p-4 z-50">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 space-y-4 shadow-xl">
+      <div class="flex items-center justify-between">
+        <h3 class="font-bold text-lg">Activate Plan via UPI</h3>
+        <button onclick="closePaymentModal()" class="text-slate-400 hover:text-slate-700 text-xl">&times;</button>
+      </div>
+      <p class="text-sm text-slate-600">Pay to Soumya Infotech UPI and enter the UTR/Reference number below. Account activates after verification.</p>
+      <form onsubmit="submitPaymentRequest(event)" class="space-y-3">
+        <div>
+          <label class="block text-xs font-semibold text-slate-500 mb-1">Amount (INR)</label>
+          <input type="number" id="payAmount" required value="999" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-500 mb-1">UPI UTR / Transaction Ref</label>
+          <input type="text" id="payUtr" required placeholder="e.g. 635812345678" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 font-mono" />
+        </div>
+        <button type="submit" class="w-full touch-btn rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold">Submit Payment Request</button>
+      </form>
     </div>
+  </div>
+
+  <!-- Footer -->
+  <footer class="bg-white border-t border-slate-200 py-4 text-center text-xs text-slate-500 no-print">
+    Powered by SoumyaInfotech • Soumya Instant Print Kiosk V1
   </footer>
 
-  <!-- ==================== MODAL: COUNTER ENTRY QR CODE ==================== -->
-  <div id="counterQrModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-sm w-full shadow-2xl overflow-hidden">
-      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
-        <h3 class="font-bold text-slate-900 flex items-center gap-2">
-          <i data-lucide="qr-code" class="w-5 h-5 text-indigo-600"></i>
-          Counter Entry QR Code
-        </h3>
-        <button type="button" id="closeCounterQrModalBtn" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500">
-          <i data-lucide="x" class="w-5 h-5"></i>
-        </button>
-      </div>
-      <div class="p-6 text-center space-y-4">
-        <div id="printableQrArea" class="space-y-3">
-          <p class="text-xs font-extrabold uppercase tracking-widest text-indigo-700">Scan to Print • Soumya Infotech</p>
-          <div id="counterQrContainer" class="mx-auto p-3 bg-white border-2 border-slate-200 rounded-2xl inline-flex items-center justify-center"></div>
-          <div>
-            <p class="text-sm font-extrabold text-slate-900">Soumya Instant Print Kiosk</p>
-            <p class="text-xs font-mono text-slate-500 mt-0.5">Kiosk ID: <span id="counterQrKioskLabel">KIOSK-01</span></p>
-          </div>
-        </div>
-        <div class="flex items-center gap-2 bg-slate-50 border border-slate-200 rounded-xl p-2">
-          <input id="counterQrUrlInput" type="text" readonly class="flex-1 bg-transparent text-[11px] font-mono text-slate-700 focus:outline-none truncate px-1" />
-          <button type="button" id="copyCounterQrUrlBtn" class="px-2.5 py-1.5 rounded-lg bg-slate-800 text-white text-xs font-semibold shrink-0">
-            Copy
-          </button>
-        </div>
-        <div class="grid grid-cols-2 gap-2.5">
-          <button type="button" id="downloadCounterQrBtn" class="py-2.5 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold flex items-center justify-center gap-1.5">
-            <i data-lucide="download" class="w-4 h-4"></i>
-            Download PNG
-          </button>
-          <button type="button" id="printCounterQrBtn" class="py-2.5 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold flex items-center justify-center gap-1.5 border border-slate-300">
-            <i data-lucide="printer" class="w-4 h-4"></i>
-            Print Sticker
-          </button>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- ==================== MODAL: INSPECT JOB QR ==================== -->
-  <div id="viewJobQrModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-sm w-full shadow-2xl overflow-hidden">
-      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
-        <h3 class="font-bold text-slate-900 flex items-center gap-2">
-          <i data-lucide="qr-code" class="w-5 h-5 text-indigo-600"></i>
-          Job Tracking QR
-        </h3>
-        <button type="button" id="closeViewJobQrBtn" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500">
-          <i data-lucide="x" class="w-5 h-5"></i>
-        </button>
-      </div>
-      <div class="p-6 text-center space-y-3">
-        <p id="modalJobQrId" class="text-2xl font-mono font-extrabold text-slate-900">SIP-1001</p>
-        <div id="modalJobQrStatus"></div>
-        <div id="modalJobQrContainer" class="mx-auto p-3 bg-white border-2 border-slate-200 rounded-2xl inline-flex items-center justify-center"></div>
-        <p id="modalJobQrFile" class="text-xs font-semibold text-slate-700 truncate"></p>
-        <p id="modalJobQrAmount" class="text-lg font-extrabold text-indigo-700"></p>
-      </div>
-    </div>
-  </div>
-
-  <!-- ==================== MODAL: TRACK EXISTING JOB ==================== -->
-  <div id="trackModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl overflow-hidden">
-      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
-        <h3 class="font-bold text-slate-900 flex items-center gap-2">
-          <i data-lucide="search" class="w-5 h-5 text-indigo-600"></i>
-          Track Existing Print Job
-        </h3>
-        <button type="button" id="closeTrackModalBtn" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500">
-          <i data-lucide="x" class="w-5 h-5"></i>
-        </button>
-      </div>
-      <div class="p-5 space-y-4">
-        <form id="trackSearchForm" class="flex gap-2">
-          <input id="trackSearchInput" type="text" placeholder="Enter Job ID (e.g. SIP-1001)"
-            class="flex-1 px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-mono uppercase focus:outline-none focus:ring-2 focus:ring-indigo-500" />
-          <button type="submit" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm shrink-0">
-            Check
-          </button>
-        </form>
-        <div id="trackSearchResult" class="hidden p-3 rounded-xl border text-sm"></div>
-        <div id="recentJobsList" class="space-y-2 max-h-52 overflow-y-auto"></div>
-      </div>
-    </div>
-  </div>
-
-  <!-- ==================== APPLICATION SCRIPT ==================== -->
   <script>
-    (function () {
-      if (window.pdfjsLib) {
-        pdfjsLib.GlobalWorkerOptions.workerSrc =
-          'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
-      }
+    const API_URL = "https://script.google.com/macros/s/AKfycbx4Ys2dDe5VyH4KomC4DBBFw3JXfsd2TzZE84G_zyO7tDG4w60wfhbxEsNsXNbclG9ODQ/exec";
+    pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
 
-      const STORAGE_KEY = 'soumya_print_kiosk_jobs_v1';
-      const MAX_FILE_SIZE_BYTES = 25 * 1024 * 1024; // 25 MB
-      const ALLOWED_EXTENSIONS = ['pdf', 'docx', 'jpg', 'jpeg', 'png'];
+    let currentShop = JSON.parse(localStorage.getItem("soumya_kiosk_shop") || "null");
+    let jobsCache = [];
+    let currentFilter = "ALL";
+    let printOpts = { color: "BW", paper: "A4", sides: "SINGLE" };
+    let docState = { fileName: "", pages: 0, valid: false };
 
-      // Parse ?kiosk=KIOSK-01 URL param
-      const urlParams = new URLSearchParams(window.location.search);
-      const rawKiosk = (urlParams.get('kiosk') || 'KIOSK-01').trim().toUpperCase();
-      const kioskId = /^[A-Z0-9-]{3,20}$/.test(rawKiosk) ? rawKiosk : 'KIOSK-01';
+    async function callBackend(payload) {
+      const res = await fetch(API_URL, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify(payload)
+      });
+      return await res.json();
+    }
 
-      // Application State
-      const state = {
-        activeView: 'customer', // 'customer' | 'admin'
-        currentStep: 1,
-        kioskId,
-        file: null,
-        fileExt: '',
-        totalPages: 1,
-        effectivePages: 1,
-        colorMode: 'BW',
-        paperSize: 'A4',
-        sides: 'SINGLE',
-        rangeMode: 'ALL',
-        customRange: '',
-        rangeValid: true,
-        copies: 1,
-        totalPrice: 2,
-        activeJobId: null,
-        adminFilter: 'ALL',
-        adminSearch: ''
+    function showAlert(msg, type = "info") {
+      const box = document.getElementById("alertBox");
+      const inner = document.getElementById("alertInner");
+      const styles = {
+        info: "bg-indigo-50 border-indigo-200 text-indigo-900",
+        success: "bg-emerald-50 border-emerald-200 text-emerald-900",
+        error: "bg-rose-50 border-rose-200 text-rose-900"
       };
+      inner.className = `p-3.5 rounded-xl border text-sm font-medium flex items-center justify-between gap-3 ${styles[type] || styles.info}`;
+      document.getElementById("alertMessage").textContent = msg;
+      box.classList.remove("hidden");
+    }
 
-      // Status Badge Config
-      const STATUS_META = {
-        PAYMENT_PENDING: {
-          label: 'PAYMENT PENDING',
-          badgeClass: 'bg-amber-100 text-amber-800 border border-amber-300',
-          dotClass: 'bg-amber-500 animate-pulse'
-        },
-        APPROVED: {
-          label: 'APPROVED (PAID)',
-          badgeClass: 'bg-indigo-100 text-indigo-800 border border-indigo-300',
-          dotClass: 'bg-indigo-500'
-        },
-        PRINTING: {
-          label: 'PRINTING',
-          badgeClass: 'bg-blue-100 text-blue-800 border border-blue-300',
-          dotClass: 'bg-blue-600 animate-pulse'
-        },
-        COMPLETED: {
-          label: 'COMPLETED',
-          badgeClass: 'bg-emerald-100 text-emerald-800 border border-emerald-300',
-          dotClass: 'bg-emerald-500'
-        },
-        CANCELLED: {
-          label: 'CANCELLED',
-          badgeClass: 'bg-red-100 text-red-700 border border-red-200',
-          dotClass: 'bg-red-500'
+    function hideAlert() {
+      document.getElementById("alertBox").classList.add("hidden");
+    }
+
+    function switchTab(tab) {
+      ["auth", "customer", "admin"].forEach(t => {
+        document.getElementById(`view-${t}`).classList.toggle("hidden", t !== tab);
+        const btn = document.getElementById(`tab-${t}`);
+        btn.className = t === tab
+          ? "px-3 py-2 rounded-lg text-sm font-semibold bg-indigo-600 text-white"
+          : "px-3 py-2 rounded-lg text-sm font-medium bg-slate-800 hover:bg-slate-700 text-white";
+      });
+      if (tab === "admin" && currentShop) {
+        renderCounterQr();
+        loadJobs();
+      }
+    }
+
+    function setAuthMode(mode) {
+      const isLogin = mode === "login";
+      document.getElementById("loginForm").classList.toggle("hidden", !isLogin);
+      document.getElementById("registerForm").classList.toggle("hidden", isLogin);
+      document.getElementById("authModeLogin").className = isLogin
+        ? "flex-1 py-2.5 rounded-lg text-sm font-semibold bg-white shadow-sm"
+        : "flex-1 py-2.5 rounded-lg text-sm font-semibold text-slate-600";
+      document.getElementById("authModeRegister").className = !isLogin
+        ? "flex-1 py-2.5 rounded-lg text-sm font-semibold bg-white shadow-sm"
+        : "flex-1 py-2.5 rounded-lg text-sm font-semibold text-slate-600";
+    }
+
+    function updateShopUI() {
+      const badge = document.getElementById("shopBadge");
+      const logoutBtn = document.getElementById("logoutBtn");
+      const lockBanner = document.getElementById("lockBanner");
+
+      if (!currentShop) {
+        badge.classList.add("hidden");
+        logoutBtn.classList.add("hidden");
+        lockBanner.classList.add("hidden");
+        return;
+      }
+
+      badge.classList.remove("hidden");
+      logoutBtn.classList.remove("hidden");
+      document.getElementById("shopIdText").textContent = currentShop.shop_id;
+      document.getElementById("planBadge").textContent = currentShop.plan_status;
+      document.getElementById("trialCounterText").textContent = `${currentShop.jobs_used}/${currentShop.job_limit} jobs`;
+      document.getElementById("custShopId").value = currentShop.shop_id;
+
+      const isLocked = (currentShop.plan_status === "TRIAL" && Number(currentShop.jobs_used) >= Number(currentShop.job_limit))
+        || currentShop.plan_status === "EXPIRED";
+      lockBanner.classList.toggle("hidden", !isLocked);
+      document.getElementById("submitJobBtn").disabled = isLocked;
+      document.getElementById("submitJobBtn").classList.toggle("opacity-50", isLocked);
+      localStorage.setItem("soumya_kiosk_shop", JSON.stringify(currentShop));
+    }
+
+    async function handleRegister(e) {
+      e.preventDefault();
+      try {
+        const res = await callBackend({
+          action: "REGISTER_SHOP",
+          shop_name: document.getElementById("regShopName").value.trim(),
+          owner_name: document.getElementById("regOwnerName").value.trim(),
+          phone: document.getElementById("regPhone").value.trim(),
+          password: document.getElementById("regPassword").value
+        });
+        if (!res.success) return showAlert(res.error || "Registration failed", "error");
+        currentShop = res.shop;
+        updateShopUI();
+        showAlert(`Registered ${currentShop.shop_id} with 10-job free trial!`, "success");
+        switchTab("admin");
+      } catch (err) {
+        showAlert("Network error: " + err.message, "error");
+      }
+    }
+
+    async function handleLogin(e) {
+      e.preventDefault();
+      try {
+        const res = await callBackend({
+          action: "LOGIN_SHOP",
+          phone: document.getElementById("loginPhone").value.trim(),
+          password: document.getElementById("loginPassword").value
+        });
+        if (!res.success) return showAlert(res.error || "Login failed", "error");
+        currentShop = res.shop;
+        updateShopUI();
+        showAlert(`Welcome back, ${currentShop.shop_name}!`, "success");
+        switchTab("admin");
+      } catch (err) {
+        showAlert("Network error: " + err.message, "error");
+      }
+    }
+
+    function logoutShop() {
+      currentShop = null;
+      localStorage.removeItem("soumya_kiosk_shop");
+      updateShopUI();
+      switchTab("auth");
+    }
+
+    function syncCustomerShop(shopId) {
+      const clean = (shopId || "").trim().toUpperCase();
+      document.getElementById("custShopId").value = clean;
+      if (currentShop && currentShop.shop_id === clean) return;
+      callBackend({ action: "GET_SHOP_INFO", shop_id: clean }).then(res => {
+        if (res.success && res.shop) {
+          const locked = res.shop.is_locked;
+          document.getElementById("lockBanner").classList.toggle("hidden", !locked);
+          document.getElementById("submitJobBtn").disabled = locked;
         }
+      }).catch(() => {});
+    }
+
+    function setOption(group, val) {
+      printOpts[group] = val;
+      const map = {
+        color: ["BW", "COLOR"],
+        paper: ["A4", "LEGAL"],
+        sides: ["SINGLE", "DOUBLE"]
       };
+      map[group].forEach(item => {
+        const el = document.getElementById(`opt-${group}-${item}`);
+        el.className = item === val
+          ? "touch-btn rounded-xl border-2 border-indigo-600 bg-indigo-50 text-indigo-700 font-semibold text-sm"
+          : "touch-btn rounded-xl border border-slate-200 font-semibold text-sm";
+      });
+      recalcPrice();
+    }
 
-      // Pre-populate 3 realistic sample jobs if localStorage is empty
-      function loadJobs() {
-        try {
-          const raw = localStorage.getItem(STORAGE_KEY);
-          if (raw) {
-            const parsed = JSON.parse(raw);
-            if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+    function parsePageRange(rangeStr, totalPages) {
+      const clean = (rangeStr || "ALL").trim().toUpperCase();
+      if (!clean || clean === "ALL") return totalPages;
+      const pages = new Set();
+      clean.split(",").forEach(part => {
+        const p = part.trim();
+        if (p.includes("-")) {
+          const [a, b] = p.split("-").map(Number);
+          if (a && b && a <= b) {
+            for (let i = Math.max(1, a); i <= Math.min(totalPages, b); i++) pages.add(i);
           }
-        } catch (e) {}
+        } else {
+          const n = Number(p);
+          if (n >= 1 && n <= totalPages) pages.add(n);
+        }
+      });
+      return pages.size || totalPages;
+    }
 
-        const sampleJobs = [
-          {
-            jobId: 'SIP-1003',
-            kioskId: 'KIOSK-01',
-            fileName: 'Resume_Soumya_2026.pdf',
-            fileSize: '420 KB',
-            colorMode: 'BW',
-            paperSize: 'A4',
-            sides: 'SINGLE',
-            effectivePages: 2,
-            copies: 3,
-            totalPrice: 12.0,
-            status: 'PAYMENT_PENDING',
-            createdAt: '10:02 PM'
-          },
-          {
-            jobId: 'SIP-1002',
-            kioskId: 'KIOSK-01',
-            fileName: 'Project_Report_Final.pdf',
-            fileSize: '2.8 MB',
-            colorMode: 'COLOR',
-            paperSize: 'A4',
-            sides: 'DOUBLE',
-            effectivePages: 12,
-            copies: 1,
-            totalPrice: 108.0,
-            status: 'APPROVED',
-            createdAt: '09:48 PM'
-          },
-          {
-            jobId: 'SIP-1001',
-            kioskId: 'KIOSK-01',
-            fileName: 'Aadhaar_Card_Copy.jpg',
-            fileSize: '1.1 MB',
-            colorMode: 'BW',
-            paperSize: 'A4',
-            sides: 'SINGLE',
-            effectivePages: 1,
-            copies: 2,
-            totalPrice: 4.0,
-            status: 'COMPLETED',
-            createdAt: '09:20 PM'
-          }
-        ];
-        saveJobs(sampleJobs);
-        return sampleJobs;
+    function recalcPrice() {
+      const copies = Math.max(1, Number(document.getElementById("copiesInput").value) || 1);
+      const effectivePages = docState.pages ? parsePageRange(document.getElementById("pageRangeInput").value, docState.pages) : 0;
+      let rate = printOpts.color === "COLOR" ? 10 : 2;
+      if (printOpts.paper === "LEGAL") rate += 1;
+      let subtotal = effectivePages * rate * copies;
+      if (printOpts.sides === "DOUBLE") subtotal = Math.ceil(subtotal * 0.9);
+      document.getElementById("summaryPages").textContent = effectivePages;
+      document.getElementById("totalPrice").textContent = subtotal;
+    }
+
+    async function handleFileSelect(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+
+      const allowed = ["application/pdf", "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "image/jpeg", "image/png"];
+      if (!allowed.includes(file.type) && !file.name.match(/\.(pdf|docx|jpg|jpeg|png)$/i)) {
+        return showAlert("Only PDF, DOCX, JPG, and PNG files are allowed.", "error");
+      }
+      if (file.size > 25 * 1024 * 1024) {
+        return showAlert("File size exceeds 25 MB limit.", "error");
       }
 
-      function saveJobs(jobs) {
-        try {
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(jobs));
-        } catch (e) {}
+      const progressWrap = document.getElementById("progressWrap");
+      const bar = document.getElementById("progressBar");
+      const pct = document.getElementById("progressPercent");
+      const label = document.getElementById("progressLabel");
+      progressWrap.classList.remove("hidden");
+      bar.style.width = "35%";
+      pct.textContent = "35%";
+      label.textContent = "Reading document...";
+
+      const preview = document.getElementById("previewContainer");
+      preview.innerHTML = "";
+      docState = { fileName: file.name, pages: 1, valid: true };
+
+      if (file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf")) {
+        const buf = await file.arrayBuffer();
+        const pdf = await pdfjsLib.getDocument({ data: buf }).promise;
+        docState.pages = pdf.numPages;
+        const page = await pdf.getPage(1);
+        const viewport = page.getViewport({ scale: 0.7 });
+        const canvas = document.createElement("canvas");
+        canvas.width = viewport.width;
+        canvas.height = viewport.height;
+        canvas.className = "max-h-64 w-auto rounded-lg shadow";
+        await page.render({ canvasContext: canvas.getContext("2d"), viewport }).promise;
+        preview.appendChild(canvas);
+      } else if (file.type.startsWith("image/")) {
+        const img = document.createElement("img");
+        img.src = URL.createObjectURL(file);
+        img.className = "max-h-64 rounded-lg object-contain";
+        preview.appendChild(img);
+        docState.pages = 1;
+      } else {
+        preview.innerHTML = `<div class="p-4"><p class="font-bold text-slate-700">${file.name}</p><p class="text-xs mt-1">DOCX ready (1 page estimated; verify at counter)</p></div>`;
+        docState.pages = 1;
       }
 
-      function generateNextJobId() {
-        const jobs = loadJobs();
-        let maxNum = 1000;
-        jobs.forEach((j) => {
-          const m = /^SIP-(\d+)$/.exec(j.jobId);
-          if (m) maxNum = Math.max(maxNum, parseInt(m[1], 10));
+      bar.style.width = "100%";
+      pct.textContent = "100%";
+      label.textContent = "Ready";
+
+      document.getElementById("fileMeta").classList.remove("hidden");
+      document.getElementById("metaFileName").textContent = file.name;
+      document.getElementById("metaPages").textContent = `${docState.pages} page(s)`;
+      recalcPrice();
+    }
+
+    async function submitPrintJob() {
+      const shopId = (document.getElementById("custShopId").value || currentShop?.shop_id || "").trim().toUpperCase();
+      if (!shopId) return showAlert("Enter a valid Shop ID first.", "error");
+      if (!docState.valid) return showAlert("Please upload a valid document first.", "error");
+
+      const copies = Math.max(1, Number(document.getElementById("copiesInput").value) || 1);
+      const pages = Number(document.getElementById("summaryPages").textContent) || 1;
+      const amount = Number(document.getElementById("totalPrice").textContent) || 0;
+
+      const btn = document.getElementById("submitJobBtn");
+      btn.disabled = true;
+      btn.textContent = "Submitting...";
+
+      try {
+        const res = await callBackend({
+          action: "CREATE_JOB",
+          shop_id: shopId,
+          customer_name: document.getElementById("custName").value.trim() || "Walk-in",
+          file_name: docState.fileName,
+          pages,
+          color: printOpts.color,
+          paper: printOpts.paper,
+          sides: printOpts.sides,
+          copies,
+          amount
         });
-        return `SIP-${maxNum + 1}`;
-      }
 
-      function formatBytes(bytes) {
-        if (bytes === 0) return '0 B';
-        const k = 1024;
-        const sizes = ['B', 'KB', 'MB', 'GB'];
-        const i = Math.floor(Math.log(bytes) / Math.log(k));
-        return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
-      }
-
-      function copyText(text, msg) {
-        const ta = document.createElement('textarea');
-        ta.value = text;
-        ta.style.position = 'fixed';
-        ta.style.opacity = '0';
-        document.body.appendChild(ta);
-        ta.select();
-        try {
-          document.execCommand('copy');
-          showToast(msg || 'Copied to clipboard!', 'success');
-        } catch (e) {
-          showToast('Copy failed. Please copy manually.', 'error');
-        }
-        document.body.removeChild(ta);
-      }
-
-      let toastTimer = null;
-      function showToast(msg, type = 'info') {
-        const el = document.getElementById('toastBanner');
-        const msgEl = document.getElementById('toastMessage');
-        const map = {
-          success: 'bg-emerald-50 border-emerald-200 text-emerald-800',
-          error: 'bg-red-50 border-red-200 text-red-800',
-          info: 'bg-indigo-50 border-indigo-200 text-indigo-800'
-        };
-        el.className = `p-3.5 rounded-2xl border flex items-start gap-3 shadow-sm transition-all ${map[type] || map.info}`;
-        msgEl.textContent = msg;
-        el.classList.remove('hidden');
-        clearTimeout(toastTimer);
-        toastTimer = setTimeout(() => el.classList.add('hidden'), 4200);
-      }
-
-      function renderStatusBadge(status) {
-        const meta = STATUS_META[status] || STATUS_META.PAYMENT_PENDING;
-        return `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-extrabold uppercase tracking-wide ${meta.badgeClass}">
-          <span class="w-1.5 h-1.5 rounded-full ${meta.dotClass}"></span>
-          ${meta.label}
-        </span>`;
-      }
-
-      // View Switching (Customer Portal <-> Admin Counter)
-      function switchView(view) {
-        state.activeView = view;
-        const isCustomer = view === 'customer';
-        document.getElementById('customerView').classList.toggle('hidden', !isCustomer);
-        document.getElementById('customerStepBar').classList.toggle('hidden', !isCustomer);
-        document.getElementById('adminView').classList.toggle('hidden', isCustomer);
-
-        const cBtn = document.getElementById('tabCustomerBtn');
-        const aBtn = document.getElementById('tabAdminBtn');
-        if (isCustomer) {
-          cBtn.className = 'flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-xs sm:text-sm font-bold transition shadow-sm bg-white text-indigo-700';
-          aBtn.className = 'flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-xs sm:text-sm font-bold transition text-slate-600 hover:text-slate-900 relative';
-          if (state.currentStep === 3 && state.activeJobId) {
-            renderTrackerByJobId(state.activeJobId);
+        if (!res.success) {
+          if (res.code === "TRIAL_EXPIRED" || res.code === "PLAN_EXPIRED") {
+            document.getElementById("lockBanner").classList.remove("hidden");
+            openPaymentModal();
           }
-        } else {
-          aBtn.className = 'flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-xs sm:text-sm font-bold transition shadow-sm bg-white text-indigo-700 relative';
-          cBtn.className = 'flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-xs sm:text-sm font-bold transition text-slate-600 hover:text-slate-900';
-          renderAdminDashboard();
-        }
-        updateHeaderPendingBadge();
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-      }
-
-      function updateHeaderPendingBadge() {
-        const pendingCount = loadJobs().filter((j) => j.status === 'PAYMENT_PENDING').length;
-        const badge = document.getElementById('adminPendingBadge');
-        if (pendingCount > 0) {
-          badge.textContent = pendingCount;
-          badge.classList.remove('hidden');
-        } else {
-          badge.classList.add('hidden');
-        }
-      }
-
-      // Customer Step Navigation
-      function goToStep(step) {
-        state.currentStep = step;
-        document.getElementById('step1Section').classList.toggle('hidden', step !== 1);
-        document.getElementById('step2Section').classList.toggle('hidden', step !== 2);
-        document.getElementById('step3Section').classList.toggle('hidden', step !== 3);
-
-        document.querySelectorAll('.step-pill').forEach((btn) => {
-          const s = parseInt(btn.getAttribute('data-step-nav'), 10);
-          const num = btn.querySelector('.step-num');
-          if (s === step) {
-            btn.className = 'step-pill flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-bold bg-indigo-600 text-white shadow-sm shrink-0';
-            num.className = 'step-num w-5 h-5 rounded-full flex items-center justify-center text-[11px] bg-white text-indigo-700';
-          } else if (s < step) {
-            btn.className = 'step-pill flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0';
-            num.className = 'step-num w-5 h-5 rounded-full flex items-center justify-center text-[11px] bg-emerald-500 text-white';
-          } else {
-            btn.className = 'step-pill flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-semibold text-slate-500 hover:bg-slate-200/70 shrink-0';
-            num.className = 'step-num w-5 h-5 rounded-full flex items-center justify-center text-[11px] bg-slate-200 text-slate-600';
-          }
-        });
-      }
-
-      // Custom Page Range Validation
-      function parsePageRange(input, maxPages) {
-        const cleaned = input.trim();
-        if (!cleaned) return { valid: false, error: 'Enter a page range like 1-3, 5', count: 0 };
-        const selected = new Set();
-        for (const rawPart of cleaned.split(',')) {
-          const part = rawPart.trim();
-          if (!part) continue;
-          if (/^\d+$/.test(part)) {
-            const p = parseInt(part, 10);
-            if (p < 1 || p > maxPages) return { valid: false, error: `Page ${p} out of bounds (1–${maxPages}).`, count: 0 };
-            selected.add(p);
-          } else if (/^\d+\s*-\s*\d+$/.test(part)) {
-            const [a, b] = part.split('-').map((n) => parseInt(n.trim(), 10));
-            if (a < 1 || b > maxPages || a > b) return { valid: false, error: `Invalid range "${part}" (1–${maxPages}).`, count: 0 };
-            for (let p = a; p <= b; p++) selected.add(p);
-          } else {
-            return { valid: false, error: `Invalid syntax "${part}".`, count: 0 };
-          }
-        }
-        return selected.size > 0
-          ? { valid: true, error: '', count: selected.size }
-          : { valid: false, error: 'Select at least 1 page.', count: 0 };
-      }
-
-      // Real-Time INR Price Calculation
-      // B&W A4: ₹2/pg | Colour A4: ₹10/pg | Legal: +₹1/pg | Double-sided: 10% discount
-      function recalculateAndRender() {
-        const rangeErr = document.getElementById('rangeErrorText');
-        if (state.rangeMode === 'ALL') {
-          state.effectivePages = state.totalPages;
-          state.rangeValid = true;
-          rangeErr.classList.add('hidden');
-        } else {
-          const parsed = parsePageRange(state.customRange, state.totalPages);
-          state.rangeValid = parsed.valid;
-          state.effectivePages = parsed.count;
-          rangeErr.textContent = parsed.error;
-          rangeErr.classList.toggle('hidden', parsed.valid);
+          return showAlert(res.error || "Could not create print job", "error");
         }
 
-        const baseRate = state.colorMode === 'BW' ? 2 : 10;
-        const legalAdd = state.paperSize === 'LEGAL' ? 1 : 0;
-        const unitRate = baseRate + legalAdd;
-        const subtotal = state.effectivePages * unitRate * state.copies;
-        const total = state.sides === 'DOUBLE' ? subtotal * 0.9 : subtotal;
-        state.totalPrice = Math.round(total * 100) / 100;
+        document.getElementById("jobReceiptCard").classList.remove("hidden");
+        document.getElementById("createdJobId").textContent = res.job_id;
+        const qrBox = document.getElementById("jobQrBox");
+        qrBox.innerHTML = "";
+        new QRCode(qrBox, { text: `${shopId}:${res.job_id}`, width: 150, height: 150 });
 
-        document.getElementById('metaTotalPages').textContent = `${state.totalPages} ${state.totalPages === 1 ? 'page' : 'pages'}`;
-        document.getElementById('summaryPages').textContent = state.rangeValid ? `${state.effectivePages} ${state.effectivePages === 1 ? 'page' : 'pages'}` : 'Invalid';
-        document.getElementById('summaryMode').textContent = `${state.paperSize} • ${state.colorMode === 'BW' ? 'B&W' : 'Colour'} (₹${unitRate}/pg)`;
-        document.getElementById('summarySides').textContent = state.sides === 'SINGLE' ? 'Single-Sided' : 'Double-Sided (-10%)';
-        document.getElementById('summaryCopies').textContent = String(state.copies);
-        document.getElementById('summaryTotal').textContent = state.rangeValid ? `₹${state.totalPrice.toFixed(2)}` : '—';
-        document.getElementById('summaryDiscountBadge').classList.toggle('hidden', state.sides !== 'DOUBLE');
-        document.getElementById('createJobBtn').disabled = !state.rangeValid || !state.file;
-
-        document.querySelectorAll('.opt-btn').forEach((btn) => {
-          const opt = btn.getAttribute('data-option');
-          const val = btn.getAttribute('data-value');
-          const isSelected = state[opt] === val;
-          const check = btn.querySelector('.opt-check');
-          btn.classList.toggle('border-indigo-600', isSelected);
-          btn.classList.toggle('bg-indigo-50/70', isSelected);
-          btn.classList.toggle('ring-1', isSelected);
-          btn.classList.toggle('ring-indigo-600', isSelected);
-          btn.classList.toggle('border-slate-200', !isSelected);
-          btn.classList.toggle('bg-white', !isSelected);
-          if (check) {
-            check.className = isSelected
-              ? 'opt-check w-5 h-5 rounded-full border-2 border-indigo-600 bg-indigo-600 flex items-center justify-center shrink-0'
-              : 'opt-check w-5 h-5 rounded-full border-2 border-slate-300 shrink-0';
-            check.innerHTML = isSelected ? '<span class="w-2 h-2 rounded-full bg-white"></span>' : '';
-          }
-        });
-        document.getElementById('customRangeWrapper').classList.toggle('hidden', state.rangeMode !== 'CUSTOM');
-      }
-
-      // Handle File Selection + Preview
-      async function handleFileSelected(file) {
-        const errBox = document.getElementById('uploadErrorBox');
-        const errText = document.getElementById('uploadErrorText');
-        const progBox = document.getElementById('uploadProgressContainer');
-        const progBar = document.getElementById('uploadProgressBar');
-        const progPct = document.getElementById('uploadProgressPct');
-        const progLbl = document.getElementById('uploadProgressLabel');
-
-        errBox.classList.add('hidden');
-        if (!file) return;
-
-        const ext = (file.name.split('.').pop() || '').toLowerCase();
-        if (!ALLOWED_EXTENSIONS.includes(ext)) {
-          errText.textContent = `Unsupported file ".${ext || 'unknown'}". Allowed: PDF, DOCX, JPG, PNG.`;
-          errBox.classList.remove('hidden');
-          document.getElementById('fileInput').value = '';
-          return;
+        if (currentShop && currentShop.shop_id === shopId) {
+          currentShop.jobs_used = Number(currentShop.jobs_used) + 1;
+          updateShopUI();
         }
-        if (file.size > MAX_FILE_SIZE_BYTES) {
-          errText.textContent = `File size (${formatBytes(file.size)}) exceeds the 25 MB limit.`;
-          errBox.classList.remove('hidden');
-          document.getElementById('fileInput').value = '';
-          return;
-        }
-
-        progBox.classList.remove('hidden');
-        const setP = (p, l) => {
-          progBar.style.width = `${p}%`;
-          progPct.textContent = `${p}%`;
-          progLbl.textContent = l;
-        };
-
-        try {
-          setP(25, 'Validating file format & size...');
-          await new Promise((r) => setTimeout(r, 150));
-
-          state.file = file;
-          state.fileExt = ext;
-          document.getElementById('metaFileName').textContent = file.name;
-          document.getElementById('metaFileSize').textContent = formatBytes(file.size);
-          document.getElementById('previewTypeBadge').textContent = ext.toUpperCase();
-
-          const pdfCanvas = document.getElementById('pdfPreviewCanvas');
-          const imgPrev = document.getElementById('imagePreview');
-          const docxCard = document.getElementById('docxPreviewCard');
-          const pageTag = document.getElementById('previewPageTag');
-          pdfCanvas.classList.add('hidden');
-          imgPrev.classList.add('hidden');
-          docxCard.classList.add('hidden');
-          pageTag.classList.add('hidden');
-
-          if (ext === 'pdf') {
-            setP(60, 'Counting PDF pages & rendering preview...');
-            const buf = await file.arrayBuffer();
-            const pdf = await pdfjsLib.getDocument({ data: buf }).promise;
-            state.totalPages = pdf.numPages;
-            const page = await pdf.getPage(1);
-            const vp = page.getViewport({ scale: 1.2 });
-            pdfCanvas.width = vp.width;
-            pdfCanvas.height = vp.height;
-            await page.render({ canvasContext: pdfCanvas.getContext('2d'), viewport: vp }).promise;
-            pdfCanvas.classList.remove('hidden');
-            pageTag.classList.remove('hidden');
-          } else if (['jpg', 'jpeg', 'png'].includes(ext)) {
-            setP(60, 'Generating image preview...');
-            state.totalPages = 1;
-            imgPrev.src = URL.createObjectURL(file);
-            imgPrev.classList.remove('hidden');
-          } else {
-            setP(65, 'Preparing DOCX metadata...');
-            state.totalPages = Math.max(1, parseInt(document.getElementById('docxPageCountInput').value, 10) || 1);
-            document.getElementById('docxFileName').textContent = file.name;
-            document.getElementById('docxFileSize').textContent = `${formatBytes(file.size)} • Word Document`;
-            docxCard.classList.remove('hidden');
-          }
-
-          setP(100, 'Ready!');
-          await new Promise((r) => setTimeout(r, 200));
-          progBox.classList.add('hidden');
-          state.rangeMode = 'ALL';
-          state.customRange = '';
-          document.getElementById('customRangeInput').value = '';
-          recalculateAndRender();
-          goToStep(2);
-        } catch (err) {
-          console.error(err);
-          progBox.classList.add('hidden');
-          errText.textContent = 'Could not read document. It may be corrupted or password-protected.';
-          errBox.classList.remove('hidden');
-        }
-      }
-
-      // Render Customer Step 3 Tracker + REAL QR Code
-      function renderTrackerByJobId(jobId) {
-        const job = loadJobs().find((j) => j.jobId === jobId);
-        if (!job) return;
-        state.activeJobId = job.jobId;
-
-        document.getElementById('trackerJobId').textContent = job.jobId;
-        document.getElementById('trackerKioskId').textContent = job.kioskId;
-        document.getElementById('trackerFileName').textContent = job.fileName;
-        document.getElementById('trackerConfig').textContent = `${job.paperSize} • ${job.colorMode === 'BW' ? 'B&W' : 'Colour'} • ${job.sides === 'SINGLE' ? 'Single' : 'Duplex'} • ${job.effectivePages}pg × ${job.copies}`;
-        document.getElementById('trackerTotal').textContent = `₹${job.totalPrice.toFixed(2)}`;
-        document.getElementById('trackerUploadTime').textContent = job.createdAt;
-
-        const meta = STATUS_META[job.status] || STATUS_META.PAYMENT_PENDING;
-        const badge = document.getElementById('trackerStatusBadge');
-        badge.className = `inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full text-xs font-extrabold uppercase tracking-wide shadow-sm ${meta.badgeClass}`;
-        badge.innerHTML = `<span class="w-2 h-2 rounded-full ${meta.dotClass}"></span>${meta.label}`;
-
-        // Render scannable Job Tracking QR Code
-        const qrBox = document.getElementById('jobTrackingQrCanvas');
-        qrBox.innerHTML = '';
-        if (window.QRCode) {
-          const qrPayload = `${window.location.origin}${window.location.pathname}?kiosk=${encodeURIComponent(job.kioskId)}&job=${encodeURIComponent(job.jobId)}`;
-          new QRCode(qrBox, {
-            text: qrPayload,
-            width: 128,
-            height: 128,
-            colorDark: '#1e1b4b',
-            colorLight: '#ffffff'
-          });
-        }
-
-        // Update Notice Box dynamically based on real Admin status
-        const notice = document.getElementById('trackerStatusNotice');
-        const nTitle = document.getElementById('trackerNoticeTitle');
-        const nText = document.getElementById('trackerNoticeText');
-        if (job.status === 'PAYMENT_PENDING') {
-          notice.className = 'p-4 rounded-xl bg-amber-50 border-2 border-amber-300 flex items-start gap-3';
-          nTitle.className = 'font-bold text-amber-900';
-          nTitle.textContent = 'Payment Verification Pending';
-          nText.className = 'text-amber-800 mt-0.5';
-          nText.textContent = 'Proceed to the counter for Cash Approval. Printing will NOT start until Admin verifies payment.';
-        } else if (job.status === 'APPROVED') {
-          notice.className = 'p-4 rounded-xl bg-indigo-50 border-2 border-indigo-300 flex items-start gap-3';
-          nTitle.className = 'font-bold text-indigo-900';
-          nTitle.textContent = 'Payment Approved by Counter!';
-          nText.className = 'text-indigo-800 mt-0.5';
-          nText.textContent = 'Your cash payment is verified. Admin will send your job to the printer shortly.';
-        } else if (job.status === 'PRINTING') {
-          notice.className = 'p-4 rounded-xl bg-blue-50 border-2 border-blue-300 flex items-start gap-3';
-          nTitle.className = 'font-bold text-blue-900';
-          nTitle.textContent = 'Printing in Progress...';
-          nText.className = 'text-blue-800 mt-0.5';
-          nText.textContent = 'Your document is currently printing. Please wait near the kiosk tray.';
-        } else if (job.status === 'COMPLETED') {
-          notice.className = 'p-4 rounded-xl bg-emerald-50 border-2 border-emerald-300 flex items-start gap-3';
-          nTitle.className = 'font-bold text-emerald-900';
-          nTitle.textContent = 'Ready for Pickup!';
-          nText.className = 'text-emerald-800 mt-0.5';
-          nText.textContent = 'Your print job is complete. Thank you for using Soumya Instant Print Kiosk!';
-        } else {
-          notice.className = 'p-4 rounded-xl bg-red-50 border-2 border-red-200 flex items-start gap-3';
-          nTitle.className = 'font-bold text-red-900';
-          nTitle.textContent = 'Job Cancelled';
-          nText.className = 'text-red-700 mt-0.5';
-          nText.textContent = 'This print job was cancelled at the counter.';
-        }
-
-        // Render Stepper Timeline
-        const order = ['PAYMENT_PENDING', 'APPROVED', 'PRINTING', 'COMPLETED'];
-        const curIdx = order.indexOf(job.status);
-        const steps = [
-          { key: 'PAYMENT_PENDING', title: 'UPLOADED & PAYMENT PENDING', desc: 'Waiting for counter cash approval' },
-          { key: 'APPROVED', title: 'APPROVED (PAYMENT VERIFIED)', desc: 'Authorized to print' },
-          { key: 'PRINTING', title: 'PRINTING', desc: 'Sent to kiosk printer' },
-          { key: 'COMPLETED', title: 'COMPLETED', desc: 'Ready for pickup' }
-        ];
-        document.getElementById('trackerTimeline').innerHTML = steps.map((st, i) => {
-          const done = curIdx > i || job.status === 'COMPLETED';
-          const active = curIdx === i && job.status !== 'COMPLETED';
-          const dotCls = done
-            ? 'bg-emerald-500 text-white'
-            : active
-              ? 'bg-indigo-600 text-white ring-4 ring-indigo-100'
-              : 'bg-slate-200 text-slate-500';
-          return `<div class="flex items-start gap-3 ${!done && !active ? 'opacity-50' : ''}">
-            <span class="w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold shrink-0 mt-0.5 ${dotCls}">
-              ${done ? '✓' : i + 1}
-            </span>
-            <div>
-              <p class="text-xs font-extrabold text-slate-900">${st.title}</p>
-              <p class="text-xs text-slate-500">${st.desc}</p>
-            </div>
-          </div>`;
-        }).join('');
-
-        goToStep(3);
-      }
-
-      // Submit Print Job (strictly PAYMENT_PENDING)
-      async function submitPrintJob() {
-        if (!state.file || !state.rangeValid) return;
-        const btn = document.getElementById('createJobBtn');
-        const box = document.getElementById('submitProgressBox');
-        const bar = document.getElementById('submitProgressBar');
-        const pct = document.getElementById('submitProgressPct');
-        const lbl = document.getElementById('submitProgressLabel');
-
-        btn.disabled = true;
-        box.classList.remove('hidden');
-        for (const [p, l] of [[25, 'Uploading document...'], [60, 'Calculating & saving print job...'], [100, 'Generating Job Tracking QR...']]) {
-          bar.style.width = `${p}%`;
-          pct.textContent = `${p}%`;
-          lbl.textContent = l;
-          await new Promise((r) => setTimeout(r, 220));
-        }
-
-        const newJob = {
-          jobId: generateNextJobId(),
-          kioskId: state.kioskId,
-          fileName: state.file.name,
-          fileSize: formatBytes(state.file.size),
-          colorMode: state.colorMode,
-          paperSize: state.paperSize,
-          sides: state.sides,
-          effectivePages: state.effectivePages,
-          copies: state.copies,
-          totalPrice: state.totalPrice,
-          status: 'PAYMENT_PENDING', // STRICT RULE: never fake payment success
-          createdAt: new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })
-        };
-
-        const jobs = loadJobs();
-        jobs.unshift(newJob);
-        saveJobs(jobs);
-
-        box.classList.add('hidden');
-        bar.style.width = '0%';
+        showAlert(`Job ${res.job_id} created with status PAYMENT_PENDING.`, "success");
+      } catch (err) {
+        showAlert("Network error: " + err.message, "error");
+      } finally {
         btn.disabled = false;
-        updateHeaderPendingBadge();
-        showToast(`Job ${newJob.jobId} submitted! Status: PAYMENT_PENDING.`, 'success');
-        renderTrackerByJobId(newJob.jobId);
+        btn.textContent = "Submit Print Job";
       }
+    }
 
-      // ==================== ADMIN DASHBOARD LOGIC ====================
-      function updateJobStatus(jobId, newStatus) {
-        const jobs = loadJobs();
-        const idx = jobs.findIndex((j) => j.jobId === jobId);
-        if (idx === -1) return;
-        jobs[idx].status = newStatus;
-        saveJobs(jobs);
-        updateHeaderPendingBadge();
-        renderAdminDashboard();
-        showToast(`Job ${jobId} updated to ${newStatus.replace('_', ' ')}.`, 'success');
-      }
+    function renderCounterQr() {
+      if (!currentShop) return;
+      const url = `${window.location.origin}${window.location.pathname}?shop=${encodeURIComponent(currentShop.shop_id)}`;
+      document.getElementById("counterQrUrl").textContent = url;
+      const box = document.getElementById("counterQrBox");
+      box.innerHTML = "";
+      new QRCode(box, { text: url, width: 180, height: 180 });
+    }
 
-      function renderAdminDashboard() {
-        const jobs = loadJobs();
-        const total = jobs.length;
-        const paymentPending = jobs.filter((j) => j.status === 'PAYMENT_PENDING').length;
-        const active = jobs.filter((j) => j.status === 'APPROVED' || j.status === 'PRINTING').length;
-        const completed = jobs.filter((j) => j.status === 'COMPLETED').length;
+    function downloadCounterQr() {
+      const canvas = document.querySelector("#counterQrBox canvas");
+      if (!canvas) return;
+      const a = document.createElement("a");
+      a.href = canvas.toDataURL("image/png");
+      a.download = `${currentShop?.shop_id || "kiosk"}-qr.png`;
+      a.click();
+    }
 
-        document.getElementById('kpiTotal').textContent = total;
-        document.getElementById('kpiPaymentPending').textContent = paymentPending;
-        document.getElementById('kpiActive').textContent = active;
-        document.getElementById('kpiCompleted').textContent = completed;
+    function setFilter(filter) {
+      currentFilter = filter;
+      document.querySelectorAll(".filter-btn").forEach(btn => {
+        btn.className = btn.dataset.filter === filter
+          ? "filter-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-900 text-white"
+          : "filter-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-700";
+      });
+      renderJobsTable();
+    }
 
-        // Style filter tabs
-        document.querySelectorAll('.filter-tab').forEach((tab) => {
-          const isActive = tab.getAttribute('data-filter') === state.adminFilter;
-          tab.className = isActive
-            ? 'filter-tab px-3.5 py-2 rounded-xl text-xs font-bold transition shrink-0 bg-indigo-600 text-white shadow-sm'
-            : 'filter-tab px-3.5 py-2 rounded-xl text-xs font-bold transition shrink-0 bg-slate-100 text-slate-600 hover:bg-slate-200';
-        });
-
-        // Apply filter & search
-        const q = state.adminSearch.trim().toLowerCase();
-        const filtered = jobs.filter((j) => {
-          const matchStatus =
-            state.adminFilter === 'ALL' ||
-            (state.adminFilter === 'PENDING' && j.status === 'PAYMENT_PENDING') ||
-            j.status === state.adminFilter;
-          const matchSearch =
-            !q || j.jobId.toLowerCase().includes(q) || j.fileName.toLowerCase().includes(q);
-          return matchStatus && matchSearch;
-        });
-
-        const container = document.getElementById('adminJobsList');
-        if (filtered.length === 0) {
-          container.innerHTML = `<div class="text-center py-10 text-slate-500 text-sm bg-slate-50 rounded-xl border border-dashed border-slate-300">
-            No print jobs found matching your filter.
-          </div>`;
-          return;
+    async function loadJobs() {
+      if (!currentShop) return;
+      try {
+        const res = await callBackend({ action: "GET_JOBS", shop_id: currentShop.shop_id });
+        if (res.success) {
+          jobsCache = res.jobs || [];
+          updateKPIs();
+          renderJobsTable();
         }
+      } catch (err) {
+        showAlert("Failed to load jobs: " + err.message, "error");
+      }
+    }
 
-        container.innerHTML = filtered.map((j) => {
-          let actionsHtml = '';
-          if (j.status === 'PAYMENT_PENDING') {
-            actionsHtml = `
-              <button type="button" data-action="APPROVE" data-job="${j.jobId}"
-                class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition shadow-sm">
-                Approve Cash Payment
-              </button>
-              <button type="button" data-action="CANCEL" data-job="${j.jobId}"
-                class="px-3 py-2 rounded-xl bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 text-xs font-bold transition">
-                Cancel
-              </button>
-            `;
-          } else if (j.status === 'APPROVED') {
-            actionsHtml = `
-              <button type="button" data-action="PRINT" data-job="${j.jobId}"
-                class="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition shadow-sm">
-                Send to Printer / Start Print
-              </button>
-            `;
-          } else if (j.status === 'PRINTING') {
-            actionsHtml = `
-              <button type="button" data-action="COMPLETE" data-job="${j.jobId}"
-                class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition shadow-sm">
-                Mark Completed
-              </button>
-            `;
-          }
+    function updateKPIs() {
+      const count = s => jobsCache.filter(j => j.status === s).length;
+      document.getElementById("kpiTotal").textContent = jobsCache.length;
+      document.getElementById("kpiPending").textContent = count("PAYMENT_PENDING");
+      document.getElementById("kpiApproved").textContent = count("APPROVED");
+      document.getElementById("kpiPrinting").textContent = count("PRINTING");
+      document.getElementById("kpiCompleted").textContent = count("COMPLETED");
+    }
 
-          return `<div class="p-4 rounded-2xl border border-slate-200 bg-slate-50/60 hover:bg-white hover:shadow-sm transition flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-            <div class="space-y-1.5 min-w-0">
-              <div class="flex flex-wrap items-center gap-2">
-                <span class="font-mono font-extrabold text-sm text-indigo-700 bg-indigo-50 px-2.5 py-0.5 rounded-lg border border-indigo-200">${j.jobId}</span>
-                ${renderStatusBadge(j.status)}
-                <span class="text-[11px] text-slate-500 font-medium">${j.createdAt} • ${j.kioskId}</span>
-              </div>
-              <p class="font-bold text-slate-900 text-sm truncate">${j.fileName}</p>
-              <p class="text-xs text-slate-600">
-                ${j.effectivePages} pg × ${j.copies} ${j.copies === 1 ? 'copy' : 'copies'} •
-                <strong>${j.colorMode === 'BW' ? 'B&W' : 'Colour'}</strong> •
-                ${j.paperSize} •
-                ${j.sides === 'SINGLE' ? 'Single-Sided' : 'Double-Sided'}
-              </p>
-            </div>
+    function renderJobsTable() {
+      const q = (document.getElementById("searchJobs").value || "").toLowerCase();
+      const rows = jobsCache.filter(j => {
+        const matchStatus = currentFilter === "ALL" || j.status === currentFilter;
+        const matchQuery = !q || String(j.job_id).toLowerCase().includes(q) || String(j.file_name).toLowerCase().includes(q);
+        return matchStatus && matchQuery;
+      });
 
-            <div class="flex flex-wrap items-center gap-2.5 lg:justify-end shrink-0">
-              <div class="text-left lg:text-right mr-1">
-                <p class="text-[10px] uppercase font-bold text-slate-400">Amount</p>
-                <p class="text-lg font-extrabold text-slate-900">₹${j.totalPrice.toFixed(2)}</p>
-              </div>
-              ${actionsHtml}
-              <button type="button" data-action="VIEW_QR" data-job="${j.jobId}"
-                class="px-3 py-2 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 text-xs font-bold transition inline-flex items-center gap-1.5">
-                <i data-lucide="qr-code" class="w-3.5 h-3.5"></i>
-                View QR
-              </button>
-            </div>
-          </div>`;
-        }).join('');
-
-        // Bind action buttons
-        container.querySelectorAll('[data-action]').forEach((btn) => {
-          btn.addEventListener('click', () => {
-            const action = btn.getAttribute('data-action');
-            const jobId = btn.getAttribute('data-job');
-            if (action === 'APPROVE') updateJobStatus(jobId, 'APPROVED');
-            if (action === 'CANCEL') updateJobStatus(jobId, 'CANCELLED');
-            if (action === 'PRINT') updateJobStatus(jobId, 'PRINTING');
-            if (action === 'COMPLETE') updateJobStatus(jobId, 'COMPLETED');
-            if (action === 'VIEW_QR') openViewJobQrModal(jobId);
-          });
-        });
-
-        if (window.lucide) lucide.createIcons();
+      const tbody = document.getElementById("jobsTableBody");
+      if (!rows.length) {
+        tbody.innerHTML = `<tr><td colspan="5" class="py-8 text-center text-slate-400">No print jobs found.</td></tr>`;
+        return;
       }
 
-      // Counter Entry QR Modal
-      let counterQrBuilt = false;
-      function openCounterQrModal() {
-        const shareUrl = `${window.location.origin}${window.location.pathname}?kiosk=${encodeURIComponent(state.kioskId)}`;
-        document.getElementById('counterQrUrlInput').value = shareUrl;
-        document.getElementById('counterQrKioskLabel').textContent = state.kioskId;
-        if (!counterQrBuilt && window.QRCode) {
-          const box = document.getElementById('counterQrContainer');
-          box.innerHTML = '';
-          new QRCode(box, {
-            text: shareUrl,
-            width: 190,
-            height: 190,
-            colorDark: '#1e1b4b',
-            colorLight: '#ffffff'
-          });
-          counterQrBuilt = true;
-        }
-        document.getElementById('counterQrModal').classList.remove('hidden');
-      }
-
-      // Inspect Individual Job QR Modal
-      function openViewJobQrModal(jobId) {
-        const job = loadJobs().find((j) => j.jobId === jobId);
-        if (!job) return;
-        document.getElementById('modalJobQrId').textContent = job.jobId;
-        document.getElementById('modalJobQrStatus').innerHTML = renderStatusBadge(job.status);
-        document.getElementById('modalJobQrFile').textContent = job.fileName;
-        document.getElementById('modalJobQrAmount').textContent = `₹${job.totalPrice.toFixed(2)}`;
-        const box = document.getElementById('modalJobQrContainer');
-        box.innerHTML = '';
-        if (window.QRCode) {
-          new QRCode(box, {
-            text: `${window.location.origin}${window.location.pathname}?kiosk=${encodeURIComponent(job.kioskId)}&job=${encodeURIComponent(job.jobId)}`,
-            width: 170,
-            height: 170,
-            colorDark: '#1e1b4b',
-            colorLight: '#ffffff'
-          });
-        }
-        document.getElementById('viewJobQrModal').classList.remove('hidden');
-      }
-
-      // Track Modal
-      function openTrackModal() {
-        document.getElementById('trackSearchResult').classList.add('hidden');
-        const list = document.getElementById('recentJobsList');
-        const jobs = loadJobs();
-        list.innerHTML = jobs.slice(0, 6).map((j) => `
-          <button type="button" data-pick-job="${j.jobId}"
-            class="w-full p-3 rounded-xl bg-slate-50 hover:bg-indigo-50 border border-slate-200 flex items-center justify-between text-left transition">
-            <div>
-              <p class="text-xs font-mono font-bold text-slate-900">${j.jobId}</p>
-              <p class="text-[11px] text-slate-500 truncate max-w-[180px]">${j.fileName}</p>
-            </div>
-            ${renderStatusBadge(j.status)}
-          </button>
-        `).join('');
-        list.querySelectorAll('[data-pick-job]').forEach((b) => {
-          b.addEventListener('click', () => {
-            document.getElementById('trackModal').classList.add('hidden');
-            renderTrackerByJobId(b.getAttribute('data-pick-job'));
-          });
-        });
-        document.getElementById('trackModal').classList.remove('hidden');
-      }
-
-      // ==================== BIND EVENTS ====================
-      document.getElementById('tabCustomerBtn').addEventListener('click', () => switchView('customer'));
-      document.getElementById('tabAdminBtn').addEventListener('click', () => switchView('admin'));
-      document.getElementById('jumpToAdminBtn').addEventListener('click', () => switchView('admin'));
-      document.getElementById('closeToastBtn').addEventListener('click', () => document.getElementById('toastBanner').classList.add('hidden'));
-
-      // Dropzone
-      const dropzone = document.getElementById('dropzone');
-      const fileInput = document.getElementById('fileInput');
-      dropzone.addEventListener('click', () => fileInput.click());
-      fileInput.addEventListener('change', (e) => e.target.files[0] && handleFileSelected(e.target.files[0]));
-      ['dragenter', 'dragover'].forEach((ev) => dropzone.addEventListener(ev, (e) => { e.preventDefault(); dropzone.classList.add('border-indigo-500', 'bg-indigo-50'); }));
-      ['dragleave', 'drop'].forEach((ev) => dropzone.addEventListener(ev, (e) => { e.preventDefault(); dropzone.classList.remove('border-indigo-500', 'bg-indigo-50'); }));
-      dropzone.addEventListener('drop', (e) => e.dataTransfer.files[0] && handleFileSelected(e.dataTransfer.files[0]));
-
-      // Navigation & Options
-      document.getElementById('changeFileBtn').addEventListener('click', () => { fileInput.value = ''; goToStep(1); });
-      document.getElementById('startNewJobBtn').addEventListener('click', () => { fileInput.value = ''; state.file = null; goToStep(1); });
-      document.querySelectorAll('[data-step-nav]').forEach((b) => {
-        b.addEventListener('click', () => {
-          const t = parseInt(b.getAttribute('data-step-nav'), 10);
-          if (t === 1) goToStep(1);
-          if (t === 2 && state.file) goToStep(2);
-          if (t === 3 && state.activeJobId) renderTrackerByJobId(state.activeJobId);
-        });
-      });
-      document.querySelectorAll('.opt-btn').forEach((b) => {
-        b.addEventListener('click', () => {
-          state[b.getAttribute('data-option')] = b.getAttribute('data-value');
-          recalculateAndRender();
-        });
-      });
-      document.getElementById('customRangeInput').addEventListener('input', (e) => { state.customRange = e.target.value; recalculateAndRender(); });
-      document.getElementById('docxPageCountInput').addEventListener('input', (e) => {
-        const v = parseInt(e.target.value, 10);
-        if (!isNaN(v) && v >= 1 && v <= 500) { state.totalPages = v; recalculateAndRender(); }
-      });
-      document.getElementById('copiesMinusBtn').addEventListener('click', () => {
-        state.copies = Math.max(1, state.copies - 1);
-        document.getElementById('copiesInput').value = state.copies;
-        recalculateAndRender();
-      });
-      document.getElementById('copiesPlusBtn').addEventListener('click', () => {
-        state.copies = Math.min(100, state.copies + 1);
-        document.getElementById('copiesInput').value = state.copies;
-        recalculateAndRender();
-      });
-      document.getElementById('copiesInput').addEventListener('input', (e) => {
-        state.copies = Math.min(100, Math.max(1, parseInt(e.target.value, 10) || 1));
-        recalculateAndRender();
-      });
-      document.getElementById('createJobBtn').addEventListener('click', submitPrintJob);
-      document.getElementById('refreshStatusBtn').addEventListener('click', () => {
-        if (state.activeJobId) {
-          renderTrackerByJobId(state.activeJobId);
-          showToast('Status refreshed from counter.', 'info');
-        }
-      });
-      document.getElementById('copyJobIdBtn').addEventListener('click', () => state.activeJobId && copyText(state.activeJobId, `Copied ${state.activeJobId}!`));
-
-      // Admin controls
-      document.querySelectorAll('.filter-tab').forEach((tab) => {
-        tab.addEventListener('click', () => {
-          state.adminFilter = tab.getAttribute('data-filter');
-          renderAdminDashboard();
-        });
-      });
-      document.getElementById('adminSearchInput').addEventListener('input', (e) => {
-        state.adminSearch = e.target.value;
-        renderAdminDashboard();
-      });
-      document.getElementById('adminRefreshBtn').addEventListener('click', () => {
-        renderAdminDashboard();
-        showToast('Dashboard synced.', 'info');
-      });
-
-      // Modals
-      document.getElementById('customerOpenCounterQrBtn').addEventListener('click', openCounterQrModal);
-      document.getElementById('adminOpenCounterQrBtn').addEventListener('click', openCounterQrModal);
-      document.getElementById('closeCounterQrModalBtn').addEventListener('click', () => document.getElementById('counterQrModal').classList.add('hidden'));
-      document.getElementById('copyCounterQrUrlBtn').addEventListener('click', () => copyText(document.getElementById('counterQrUrlInput').value, 'Counter QR link copied!'));
-      document.getElementById('printCounterQrBtn').addEventListener('click', () => window.print());
-      document.getElementById('downloadCounterQrBtn').addEventListener('click', () => {
-        const img = document.querySelector('#counterQrContainer img') || document.querySelector('#counterQrContainer canvas');
-        if (!img) return;
-        const url = img.tagName === 'IMG' ? img.src : img.toDataURL('image/png');
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `Soumya_Kiosk_${state.kioskId}_QR.png`;
-        a.click();
-      });
-
-      document.getElementById('closeViewJobQrBtn').addEventListener('click', () => document.getElementById('viewJobQrModal').classList.add('hidden'));
-      document.getElementById('customerOpenTrackBtn').addEventListener('click', openTrackModal);
-      document.getElementById('closeTrackModalBtn').addEventListener('click', () => document.getElementById('trackModal').classList.add('hidden'));
-      document.getElementById('trackSearchForm').addEventListener('submit', (e) => {
-        e.preventDefault();
-        const q = document.getElementById('trackSearchInput').value.trim().toUpperCase();
-        const found = loadJobs().find((j) => j.jobId === q);
-        const res = document.getElementById('trackSearchResult');
-        if (found) {
-          document.getElementById('trackModal').classList.add('hidden');
-          renderTrackerByJobId(found.jobId);
+      tbody.innerHTML = rows.map(j => {
+        let actionBtn = "";
+        if (j.status === "PAYMENT_PENDING") {
+          actionBtn = `<button onclick="changeStatus('${j.job_id}','APPROVED')" class="px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-semibold">Approve Cash</button>`;
+        } else if (j.status === "APPROVED") {
+          actionBtn = `<button onclick="changeStatus('${j.job_id}','PRINTING')" class="px-3 py-1.5 rounded-lg bg-indigo-600 text-white text-xs font-semibold">Start Print</button>`;
+        } else if (j.status === "PRINTING") {
+          actionBtn = `<button onclick="changeStatus('${j.job_id}','COMPLETED')" class="px-3 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-semibold">Complete</button>`;
         } else {
-          res.className = 'p-3 rounded-xl border border-red-200 bg-red-50 text-red-700 text-sm';
-          res.textContent = `No job found with ID "${q}".`;
-          res.classList.remove('hidden');
+          actionBtn = `<span class="text-xs text-emerald-700 font-semibold">Done</span>`;
         }
-      });
 
-      // Live cross-tab sync if opened in 2 tabs
-      window.addEventListener('storage', (e) => {
-        if (e.key === STORAGE_KEY) {
-          updateHeaderPendingBadge();
-          if (state.activeView === 'admin') renderAdminDashboard();
-          if (state.activeView === 'customer' && state.currentStep === 3 && state.activeJobId) {
-            renderTrackerByJobId(state.activeJobId);
-          }
-        }
-      });
+        return `
+          <tr>
+            <td class="py-3 pr-3 font-mono font-bold text-indigo-700">${j.job_id}</td>
+            <td class="py-3 pr-3">
+              <div class="font-semibold text-slate-800">${j.file_name}</div>
+              <div class="text-xs text-slate-500">${j.pages}p • ${j.color} • ${j.paper} • ${j.sides} • x${j.copies}</div>
+            </td>
+            <td class="py-3 pr-3 font-semibold">₹${j.amount}</td>
+            <td class="py-3 pr-3"><span class="px-2.5 py-1 rounded-full text-xs font-bold bg-slate-100">${j.status}</span></td>
+            <td class="py-3 text-right">${actionBtn}</td>
+          </tr>
+        `;
+      }).join("");
+    }
 
-      // ==================== INIT ====================
-      document.getElementById('headerKioskId').textContent = kioskId;
-      document.getElementById('heroKioskId').textContent = kioskId;
-      loadJobs();
-      updateHeaderPendingBadge();
-      goToStep(1);
-      recalculateAndRender();
-      if (window.lucide) lucide.createIcons();
+    async function changeStatus(jobId, status) {
+      if (!currentShop) return;
+      try {
+        const res = await callBackend({
+          action: "UPDATE_JOB_STATUS",
+          shop_id: currentShop.shop_id,
+          job_id: jobId,
+          status
+        });
+        if (!res.success) return showAlert(res.error || "Status update failed", "error");
+        showAlert(`${jobId} updated to ${status}`, "success");
+        loadJobs();
+      } catch (err) {
+        showAlert("Network error: " + err.message, "error");
+      }
+    }
 
-      // If opened with ?job=SIP-XXXX in URL, jump straight to tracker
-      const deepJob = (urlParams.get('job') || '').trim().toUpperCase();
-      if (deepJob) renderTrackerByJobId(deepJob);
+    function openPaymentModal() {
+      document.getElementById("paymentModal").classList.remove("hidden");
+    }
+
+    function closePaymentModal() {
+      document.getElementById("paymentModal").classList.add("hidden");
+    }
+
+    async function submitPaymentRequest(e) {
+      e.preventDefault();
+      const shopId = currentShop?.shop_id || document.getElementById("custShopId").value.trim().toUpperCase();
+      if (!shopId) return showAlert("Shop ID required", "error");
+      try {
+        const res = await callBackend({
+          action: "SUBMIT_PAYMENT_REQUEST",
+          shop_id: shopId,
+          amount: Number(document.getElementById("payAmount").value),
+          utr_ref: document.getElementById("payUtr").value.trim()
+        });
+        if (!res.success) return showAlert(res.error || "Request failed", "error");
+        closePaymentModal();
+        showAlert(res.message || "Payment request submitted!", "success");
+      } catch (err) {
+        showAlert("Network error: " + err.message, "error");
+      }
+    }
+
+    // Init
+    (function init() {
+      const params = new URLSearchParams(window.location.search);
+      const qrShop = params.get("shop");
+      updateShopUI();
+
+      if (qrShop) {
+        document.getElementById("custShopId").value = qrShop.toUpperCase();
+        syncCustomerShop(qrShop);
+        switchTab("customer");
+      } else if (currentShop) {
+        switchTab("admin");
+      } else {
+        switchTab("auth");
+      }
     })();
   </script>
 </body>
