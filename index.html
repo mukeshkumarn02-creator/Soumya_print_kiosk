@@ -8,11 +8,11 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   <style>
     body { background: #f1f5f9; color: #0f172a; font-family: system-ui, -apple-system, sans-serif; }
     .touch-btn { min-height: 48px; }
     .app-shell { max-width: 480px; margin: 0 auto; min-height: 100dvh; background: #f8fafc; box-shadow: 0 0 0 1px #e2e8f0; }
-    .desktop-wide { max-width: 1280px; }
     .safe-bottom { padding-bottom: calc(84px + env(safe-area-inset-bottom)); }
     @media print {
       .no-print { display: none !important; }
@@ -71,7 +71,7 @@
   </div>
 
   <!-- Main Content -->
-  <main id="mainShell" class="flex-1 w-full mx-auto px-0 sm:px-4 sm:py-5 safe-bottom">
+  <main class="flex-1 w-full mx-auto px-0 sm:px-4 sm:py-5 safe-bottom">
 
     <!-- VIEW 1: SHOPKEEPER REGISTER / LOGIN -->
     <section id="view-auth" class="max-w-xl mx-auto px-4 py-4">
@@ -118,11 +118,10 @@
     <!-- VIEW 2: MOBILE-APP STYLE CUSTOMER PORTAL -->
     <section id="view-customer" class="hidden">
       <div class="app-shell sm:rounded-[32px] overflow-hidden flex flex-col">
-        <!-- App Top Bar -->
         <div class="bg-gradient-to-r from-indigo-600 to-slate-900 text-white p-5 space-y-3">
           <div class="flex items-center justify-between gap-2">
             <div>
-              <span class="text-[11px] uppercase tracking-wider bg-white/15 px-2.5 py-0.5 rounded-full">Self-Service App</span>
+              <span class="text-[11px] uppercase tracking-wider bg-white/15 px-2.5 py-0.5 rounded-full">AI Scan + Print</span>
               <h2 class="text-lg font-bold mt-1">Instant Print</h2>
             </div>
             <div class="bg-white/10 rounded-2xl px-3 py-1.5 text-right">
@@ -131,26 +130,22 @@
             </div>
           </div>
 
-          <!-- App Step Pills -->
           <div class="grid grid-cols-3 gap-2 text-center text-[11px] font-semibold">
             <div class="bg-white/15 rounded-xl py-1.5">1. Upload</div>
-            <div class="bg-white/15 rounded-xl py-1.5">2. Settings</div>
+            <div class="bg-white/15 rounded-xl py-1.5">2. AI Clean PDF</div>
             <div class="bg-white/15 rounded-xl py-1.5">3. Pay Cash</div>
           </div>
         </div>
 
         <div class="p-4 space-y-4 flex-1">
-          <!-- Name Card -->
           <div class="bg-white rounded-3xl p-4 border border-slate-200 shadow-sm">
             <label class="block text-xs font-bold uppercase text-slate-400 mb-1.5">Customer Name</label>
             <input type="text" id="custName" placeholder="Walk-in Customer (Optional)" class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-50 border border-slate-200 text-sm" />
           </div>
 
-          <!-- Hidden Inputs: Gallery + Files -->
           <input type="file" id="galleryInput" accept="image/jpeg,image/png,image/*" class="hidden" onchange="handleFileSelect(event)" />
           <input type="file" id="fileInput" accept="application/pdf,.pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,.docx,image/jpeg,image/png,.jpg,.jpeg,.png" class="hidden" onchange="handleFileSelect(event)" />
 
-          <!-- App Upload Cards -->
           <div class="grid grid-cols-2 gap-3">
             <button type="button" onclick="document.getElementById('galleryInput').click()" class="touch-btn rounded-3xl bg-indigo-600 hover:bg-indigo-700 text-white p-4 text-left shadow-sm">
               <div class="text-sm font-bold">Gallery</div>
@@ -162,10 +157,34 @@
             </button>
           </div>
 
+          <!-- AI Scan & Clean PDF Controls -->
+          <div class="bg-white rounded-3xl p-4 border border-indigo-200 shadow-sm space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <div class="text-xs font-bold uppercase text-indigo-600">AI Document Cleaner</div>
+                <div class="text-[11px] text-slate-500">Fix dark / blurry scans &amp; export clean PDF</div>
+              </div>
+              <label class="inline-flex items-center gap-2 cursor-pointer">
+                <input type="checkbox" id="aiCleanToggle" checked onchange="processPagesForCleanPdf()" class="w-4 h-4 accent-indigo-600" />
+                <span class="text-xs font-bold text-slate-800">Auto Clean</span>
+              </label>
+            </div>
+
+            <div class="grid grid-cols-3 gap-2">
+              <button type="button" onclick="setScanMode('DOC_SCAN')" id="scan-DOC_SCAN" class="py-2 rounded-xl border-2 border-indigo-600 bg-indigo-50 text-indigo-700 text-[11px] font-bold">Doc Scan</button>
+              <button type="button" onclick="setScanMode('BRIGHT_COLOR')" id="scan-BRIGHT_COLOR" class="py-2 rounded-xl border border-slate-200 text-[11px] font-bold">Bright Color</button>
+              <button type="button" onclick="setScanMode('SHARP_BW')" id="scan-SHARP_BW" class="py-2 rounded-xl border border-slate-200 text-[11px] font-bold">Sharp B&amp;W</button>
+            </div>
+
+            <button type="button" onclick="downloadCleanPdf()" id="downloadPdfBtn" disabled class="w-full py-2.5 rounded-2xl bg-slate-900 disabled:opacity-40 text-white text-xs font-bold">
+              Download Clean PDF
+            </button>
+          </div>
+
           <!-- Progress -->
           <div id="progressWrap" class="hidden bg-white rounded-2xl p-3 border border-slate-200 space-y-1.5">
             <div class="flex justify-between text-xs font-medium text-slate-600">
-              <span id="progressLabel">Validating...</span>
+              <span id="progressLabel">Processing...</span>
               <span id="progressPercent">0%</span>
             </div>
             <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
@@ -173,35 +192,32 @@
             </div>
           </div>
 
-          <!-- App Preview Card -->
+          <!-- Preview -->
           <div class="bg-white rounded-3xl p-4 border border-slate-200 shadow-sm">
             <div class="flex items-center justify-between mb-2">
-              <span class="text-xs font-bold uppercase text-slate-400">Live Preview</span>
+              <span class="text-xs font-bold uppercase text-slate-400">Clean PDF Preview</span>
               <span id="metaPages" class="text-xs font-mono font-bold text-indigo-600"></span>
             </div>
             <div id="previewContainer" class="min-h-[190px] rounded-2xl bg-slate-100 flex flex-col items-center justify-center p-3 text-center text-slate-500 text-xs">
-              Select a photo from Gallery or a PDF/DOCX file.
+              Upload a dark or blurry photo/PDF to auto-clean.
             </div>
             <p id="metaFileName" class="text-xs font-semibold text-slate-700 mt-2 truncate hidden"></p>
           </div>
 
-          <!-- App Print Options -->
+          <!-- Print Options -->
           <div class="bg-white rounded-3xl p-4 border border-slate-200 shadow-sm space-y-3">
             <div class="grid grid-cols-2 gap-2">
               <button type="button" onclick="setOption('color','BW')" id="opt-color-BW" class="touch-btn rounded-2xl border-2 border-indigo-600 bg-indigo-50 text-indigo-700 font-bold text-xs">B&amp;W (₹2/pg)</button>
               <button type="button" onclick="setOption('color','COLOR')" id="opt-color-COLOR" class="touch-btn rounded-2xl border border-slate-200 font-bold text-xs">Colour (₹10/pg)</button>
             </div>
-
             <div class="grid grid-cols-2 gap-2">
               <button type="button" onclick="setOption('paper','A4')" id="opt-paper-A4" class="touch-btn rounded-2xl border-2 border-indigo-600 bg-indigo-50 text-indigo-700 font-bold text-xs">A4</button>
               <button type="button" onclick="setOption('paper','LEGAL')" id="opt-paper-LEGAL" class="touch-btn rounded-2xl border border-slate-200 font-bold text-xs">Legal (+₹1)</button>
             </div>
-
             <div class="grid grid-cols-2 gap-2">
               <button type="button" onclick="setOption('sides','SINGLE')" id="opt-sides-SINGLE" class="touch-btn rounded-2xl border-2 border-indigo-600 bg-indigo-50 text-indigo-700 font-bold text-xs">Single-Sided</button>
               <button type="button" onclick="setOption('sides','DOUBLE')" id="opt-sides-DOUBLE" class="touch-btn rounded-2xl border border-slate-200 font-bold text-xs">Double (-10%)</button>
             </div>
-
             <div class="grid grid-cols-2 gap-2.5 pt-1">
               <div>
                 <label class="block text-[11px] font-bold uppercase text-slate-400 mb-1">Copies</label>
@@ -214,7 +230,7 @@
             </div>
           </div>
 
-          <!-- Job Receipt QR Card -->
+          <!-- Job Receipt QR -->
           <div id="jobReceiptCard" class="hidden bg-white rounded-3xl border-2 border-indigo-200 p-5 shadow-sm text-center space-y-2.5">
             <span class="inline-block px-3 py-1 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800">PAYMENT_PENDING</span>
             <h3 class="text-base font-bold">Print Job Created</h3>
@@ -224,10 +240,10 @@
           </div>
         </div>
 
-        <!-- Sticky Bottom App Action Bar -->
+        <!-- Sticky Bottom Bar -->
         <div class="sticky bottom-0 bg-slate-900 text-white px-4 py-3 flex items-center justify-between gap-3 border-t border-slate-800 no-print">
           <div>
-            <div class="text-[11px] text-slate-400"><span id="summaryPages">0</span> pages • Pay Cash</div>
+            <div class="text-[11px] text-slate-400"><span id="summaryPages">0</span> pages • Clean PDF</div>
             <div class="text-xl font-extrabold">₹<span id="totalPrice">0</span></div>
           </div>
           <button onclick="submitPrintJob()" id="submitJobBtn" class="touch-btn px-5 rounded-2xl bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-extrabold text-sm">
@@ -343,6 +359,9 @@
     let jobsCache = [];
     let currentFilter = "ALL";
     let printOpts = { color: "BW", paper: "A4", sides: "SINGLE" };
+    let scanMode = "DOC_SCAN";
+    let rawPageCanvases = [];
+    let cleanPageDataUrls = [];
     let docState = { fileName: "", pages: 0, valid: false };
 
     async function callBackend(payload) {
@@ -384,9 +403,7 @@
         }
       });
       if (tab === "admin" && currentShop) {
-        renderAdminHeader();
-        renderCounterQr();
-        loadJobs();
+        renderAdminHeader(); renderCounterQr(); loadJobs();
       }
     }
 
@@ -445,8 +462,7 @@
           password: document.getElementById("regPassword").value
         });
         if (!res.success) return showAlert(res.error || "Registration failed", "error");
-        currentShop = res.shop;
-        updateShopUI();
+        currentShop = res.shop; updateShopUI();
         showAlert(`Shop registered! ID: ${currentShop.shop_id} (10-job trial active).`, "success");
         switchTab("admin");
       } catch (err) { showAlert("Network error: " + err.message, "error"); }
@@ -464,8 +480,7 @@
           password: document.getElementById("loginPassword").value
         });
         if (!res.success) return showAlert(res.error || "Login failed", "error");
-        currentShop = res.shop;
-        updateShopUI();
+        currentShop = res.shop; updateShopUI();
         showAlert(`Welcome back, ${currentShop.shop_name}!`, "success");
         switchTab("admin");
       } catch (err) { showAlert("Network error: " + err.message, "error"); }
@@ -497,6 +512,17 @@
       }).catch(() => {});
     }
 
+    function setScanMode(mode) {
+      scanMode = mode;
+      ["DOC_SCAN", "BRIGHT_COLOR", "SHARP_BW"].forEach(m => {
+        const el = document.getElementById(`scan-${m}`);
+        el.className = m === mode
+          ? "py-2 rounded-xl border-2 border-indigo-600 bg-indigo-50 text-indigo-700 text-[11px] font-bold"
+          : "py-2 rounded-xl border border-slate-200 text-[11px] font-bold";
+      });
+      processPagesForCleanPdf();
+    }
+
     function setOption(group, val) {
       printOpts[group] = val;
       const map = { color: ["BW", "COLOR"], paper: ["A4", "LEGAL"], sides: ["SINGLE", "DOUBLE"] };
@@ -506,6 +532,7 @@
           ? "touch-btn rounded-2xl border-2 border-indigo-600 bg-indigo-50 text-indigo-700 font-bold text-xs"
           : "touch-btn rounded-2xl border border-slate-200 font-bold text-xs";
       });
+      if (group === "color" && val === "BW") setScanMode("SHARP_BW");
       recalcPrice();
     }
 
@@ -537,6 +564,88 @@
       document.getElementById("totalPrice").textContent = subtotal;
     }
 
+    function enhanceCanvas_(srcCanvas, enabled, mode) {
+      const out = document.createElement("canvas");
+      const maxW = 1400;
+      const scale = srcCanvas.width > maxW ? maxW / srcCanvas.width : 1;
+      out.width = Math.round(srcCanvas.width * scale);
+      out.height = Math.round(srcCanvas.height * scale);
+      const ctx = out.getContext("2d");
+
+      if (!enabled) {
+        ctx.drawImage(srcCanvas, 0, 0, out.width, out.height);
+        return out;
+      }
+
+      if (mode === "SHARP_BW") {
+        ctx.filter = "grayscale(100%) contrast(185%) brightness(122%)";
+      } else if (mode === "BRIGHT_COLOR") {
+        ctx.filter = "contrast(140%) brightness(118%) saturate(125%)";
+      } else {
+        ctx.filter = "contrast(160%) brightness(120%) saturate(105%)";
+      }
+      ctx.drawImage(srcCanvas, 0, 0, out.width, out.height);
+      ctx.filter = "none";
+
+      // Adaptive shadow lift for dark/blurry scans
+      const imgData = ctx.getImageData(0, 0, out.width, out.height);
+      const d = imgData.data;
+      for (let i = 0; i < d.length; i += 4) {
+        const lum = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+        if (mode === "SHARP_BW") {
+          const v = lum > 165 ? 255 : Math.max(0, (lum - 55) * 1.65);
+          d[i] = d[i + 1] = d[i + 2] = v;
+        } else if (lum > 215) {
+          d[i] = d[i + 1] = d[i + 2] = 255;
+        }
+      }
+      ctx.putImageData(imgData, 0, 0);
+      return out;
+    }
+
+    async function processPagesForCleanPdf() {
+      if (!rawPageCanvases.length) return;
+      const enabled = document.getElementById("aiCleanToggle").checked;
+      cleanPageDataUrls = [];
+      const preview = document.getElementById("previewContainer");
+      preview.innerHTML = "";
+
+      rawPageCanvases.forEach((rawCanvas, idx) => {
+        const cleanCanvas = enhanceCanvas_(rawCanvas, enabled, scanMode);
+        const dataUrl = cleanCanvas.toDataURL("image/jpeg", 0.9);
+        cleanPageDataUrls.push({ dataUrl, width: cleanCanvas.width, height: cleanCanvas.height });
+
+        if (idx === 0) {
+          const img = document.createElement("img");
+          img.src = dataUrl;
+          img.className = "max-h-52 rounded-xl shadow object-contain";
+          preview.appendChild(img);
+        }
+      });
+
+      document.getElementById("downloadPdfBtn").disabled = cleanPageDataUrls.length === 0;
+    }
+
+    function downloadCleanPdf() {
+      if (!cleanPageDataUrls.length || !window.jspdf?.jsPDF) return;
+      const { jsPDF } = window.jspdf;
+      const isLegal = printOpts.paper === "LEGAL";
+      const pdf = new jsPDF({ unit: "pt", format: isLegal ? "legal" : "a4" });
+
+      cleanPageDataUrls.forEach((p, i) => {
+        if (i > 0) pdf.addPage(isLegal ? "legal" : "a4");
+        const pw = pdf.internal.pageSize.getWidth();
+        const ph = pdf.internal.pageSize.getHeight();
+        const ratio = Math.min(pw / p.width, ph / p.height);
+        const w = p.width * ratio;
+        const h = p.height * ratio;
+        pdf.addImage(p.dataUrl, "JPEG", (pw - w) / 2, (ph - h) / 2, w, h);
+      });
+
+      const base = (docState.fileName || "document").replace(/\.[^.]+$/, "");
+      pdf.save(`${base}-CLEAN.pdf`);
+    }
+
     async function handleFileSelect(e) {
       const file = e.target.files[0];
       if (!file) return;
@@ -546,41 +655,48 @@
 
       const progressWrap = document.getElementById("progressWrap");
       progressWrap.classList.remove("hidden");
-      document.getElementById("progressBar").style.width = "40%";
-      document.getElementById("progressPercent").textContent = "40%";
-      document.getElementById("progressLabel").textContent = "Reading document...";
+      document.getElementById("progressBar").style.width = "30%";
+      document.getElementById("progressPercent").textContent = "30%";
+      document.getElementById("progressLabel").textContent = "AI scanning pages...";
 
-      const preview = document.getElementById("previewContainer");
-      preview.innerHTML = "";
-      docState = { fileName: file.name, pages: 1, valid: true };
+      rawPageCanvases = [];
+      const baseName = file.name.replace(/\.[^.]+$/, "");
+      docState = { fileName: `${baseName}-CLEAN.pdf`, pages: 1, valid: true };
 
       if (file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf")) {
         const buf = await file.arrayBuffer();
         const pdf = await pdfjsLib.getDocument({ data: buf }).promise;
+        const maxPages = Math.min(pdf.numPages, 25);
+        for (let p = 1; p <= maxPages; p++) {
+          const page = await pdf.getPage(p);
+          const viewport = page.getViewport({ scale: 1.5 });
+          const c = document.createElement("canvas");
+          c.width = viewport.width; c.height = viewport.height;
+          await page.render({ canvasContext: c.getContext("2d"), viewport }).promise;
+          rawPageCanvases.push(c);
+        }
         docState.pages = pdf.numPages;
-        const page = await pdf.getPage(1);
-        const viewport = page.getViewport({ scale: 0.65 });
-        const canvas = document.createElement("canvas");
-        canvas.width = viewport.width; canvas.height = viewport.height;
-        canvas.className = "max-h-52 w-auto rounded-xl shadow";
-        await page.render({ canvasContext: canvas.getContext("2d"), viewport }).promise;
-        preview.appendChild(canvas);
-      } else if (file.type.startsWith("image/")) {
-        const img = document.createElement("img");
+      } else if (file.type.startsWith("image/") || file.name.match(/\.(jpg|jpeg|png)$/i)) {
+        const img = new Image();
         img.src = URL.createObjectURL(file);
-        img.className = "max-h-52 rounded-xl object-contain";
-        preview.appendChild(img);
+        await new Promise((res, rej) => { img.onload = res; img.onerror = rej; });
+        const c = document.createElement("canvas");
+        c.width = img.naturalWidth; c.height = img.naturalHeight;
+        c.getContext("2d").drawImage(img, 0, 0);
+        rawPageCanvases.push(c);
         docState.pages = 1;
       } else {
-        preview.innerHTML = `<div class="p-3"><p class="font-bold text-slate-700">${file.name}</p><p class="text-[11px] mt-1">DOCX ready</p></div>`;
+        document.getElementById("previewContainer").innerHTML = `<div class="p-3"><p class="font-bold text-slate-700">${file.name}</p><p class="text-[11px] mt-1">DOCX ready (PDF conversion works best on PDF/JPG/PNG)</p></div>`;
+        docState.fileName = file.name;
       }
 
+      await processPagesForCleanPdf();
       document.getElementById("progressBar").style.width = "100%";
       document.getElementById("progressPercent").textContent = "100%";
-      document.getElementById("progressLabel").textContent = "Ready";
+      document.getElementById("progressLabel").textContent = "Clean PDF ready";
 
       const nameEl = document.getElementById("metaFileName");
-      nameEl.textContent = file.name; nameEl.classList.remove("hidden");
+      nameEl.textContent = docState.fileName; nameEl.classList.remove("hidden");
       document.getElementById("metaPages").textContent = `${docState.pages} pg`;
       recalcPrice();
       e.target.value = "";
@@ -620,7 +736,7 @@
           currentShop.jobs_used = Number(currentShop.jobs_used) + 1;
           updateShopUI();
         }
-        showAlert(`Job ${res.job_id} created (PAYMENT_PENDING).`, "success");
+        showAlert(`Job ${res.job_id} created with Clean PDF (${docState.fileName}).`, "success");
       } catch (err) { showAlert("Network error: " + err.message, "error"); }
       finally { btn.disabled = false; btn.textContent = "Submit Job"; }
     }
