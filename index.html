@@ -44,6 +44,7 @@
         <button onclick="switchTab('auth')" id="tab-auth" class="px-3 py-2 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700">Shop Login</button>
         <button onclick="switchTab('customer')" id="tab-customer" class="px-3 py-2 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700">Customer App</button>
         <button onclick="switchTab('admin')" id="tab-admin" class="hidden px-3 py-2 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700">Admin Counter</button>
+        <button onclick="openPaymentModal()" id="headerUpgradeBtn" class="hidden px-3 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white">Upgrade the plan</button>
         <button onclick="logoutShop()" id="logoutBtn" class="hidden px-3 py-2 rounded-xl text-xs font-semibold bg-rose-600 hover:bg-rose-700">Logout</button>
       </div>
     </div>
@@ -64,8 +65,8 @@
         <h2 class="font-bold text-sm sm:text-base">10-Job Free Trial Expired / Plan Locked</h2>
         <p class="text-xs sm:text-sm text-rose-700">New print jobs are blocked until payment verification. Submit your UPI UTR below.</p>
       </div>
-      <button onclick="openPaymentModal()" class="touch-btn px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-semibold">
-        Activate Plan
+      <button onclick="openPaymentModal()" class="touch-btn px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm">
+        Upgrade the plan
       </button>
     </div>
   </div>
@@ -258,6 +259,9 @@
           <p id="liveSyncStatus" class="text-[11px] text-emerald-700 font-semibold mt-0.5">Live sync: every 5 sec</p>
         </div>
         <div class="flex flex-wrap gap-2 no-print">
+          <button onclick="openPaymentModal()" class="touch-btn px-4 py-2 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold">
+            Upgrade the plan
+          </button>
           <button onclick="detectPcPrinters(true).then(() => renderJobsTable())" class="touch-btn px-4 py-2 rounded-2xl bg-indigo-50 text-indigo-700 text-sm font-semibold">
             Detect PC Printers
           </button>
@@ -293,7 +297,7 @@
         <div class="flex items-center justify-between">
           <div>
             <h3 class="font-bold text-base">Day-wise Xerox &amp; Print Hisab</h3>
-            <p class="text-xs text-slate-500">Date-wise pages, B&amp;W / Colour jobs, Cash vs PhonePe, and total collection.</p>
+            <p class="text-xs text-slate-500">Date-wise pages, Cash vs PhonePe, and total collection.</p>
           </div>
         </div>
         <div class="overflow-x-auto">
@@ -324,9 +328,6 @@
               <button onclick="downloadCounterQr()" class="touch-btn rounded-2xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold">Download PNG</button>
               <button onclick="window.print()" class="touch-btn rounded-2xl border border-slate-300 hover:bg-slate-50 text-sm font-semibold">Print Sticker</button>
             </div>
-            <button onclick="openPaymentModal()" class="w-full touch-btn rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold no-print">
-              Submit UPI UTR (Upgrade Plan)
-            </button>
           </div>
 
           <form onsubmit="savePricingSettings(event)" class="bg-white rounded-3xl border border-slate-200 p-6 shadow-sm space-y-4 no-print">
@@ -411,12 +412,10 @@
         <button type="button" onclick="selectCustomerPayMode('PHONEPE')" id="payModePhonePeBtn" class="touch-btn rounded-2xl border border-slate-200 text-slate-700 font-bold text-sm">PhonePe</button>
       </div>
 
-      <!-- Cash Section -->
       <div id="cashPayPanel" class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 text-xs text-slate-600">
         Counter par cash dein. Submit karte hi <strong>Submitted successfully</strong> dikhega.
       </div>
 
-      <!-- PhonePe Auto-Scan Section -->
       <div id="phonePePayPanel" class="hidden p-3.5 rounded-2xl bg-indigo-50 border border-indigo-200 space-y-3 text-center">
         <div class="text-xs font-bold text-indigo-900">PhonePe Auto-Amount QR</div>
         <div id="phonePeQrBox" class="flex justify-center"></div>
@@ -432,18 +431,19 @@
     </div>
   </div>
 
-  <!-- UPI Payment Activation Modal (Shop Subscription) -->
+  <!-- Upgrade the plan Modal (Shop Subscription) -->
   <div id="paymentModal" class="hidden fixed inset-0 bg-slate-900/60 flex items-center justify-center p-4 z-50">
     <div class="bg-white rounded-3xl max-w-md w-full p-6 space-y-4 shadow-xl">
       <div class="flex items-center justify-between">
-        <h3 class="font-bold text-lg">Activate Plan via UPI</h3>
+        <span class="px-3 py-1 rounded-full bg-emerald-600 text-white text-xs font-bold">Upgrade the plan</span>
         <button onclick="closePaymentModal()" class="text-slate-400 hover:text-slate-700 text-xl">&times;</button>
       </div>
       <p class="text-sm text-slate-600">Pay to Soumya Infotech UPI and enter the UTR/Reference number below.</p>
+      <div id="lastPaymentBox" class="hidden p-3 rounded-2xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-900 font-medium"></div>
       <form onsubmit="submitPaymentRequest(event)" class="space-y-3">
         <div>
           <label class="block text-xs font-semibold text-slate-500 mb-1">Amount (INR)</label>
-          <input type="number" id="payAmount" required value="999" class="w-full px-3.5 py-2.5 rounded-2xl border border-slate-300" />
+          <input type="number" id="payAmount" required min="1" class="w-full px-3.5 py-2.5 rounded-2xl border border-slate-300 font-semibold" />
         </div>
         <div>
           <label class="block text-xs font-semibold text-slate-500 mb-1">UPI UTR / Transaction Ref</label>
@@ -463,6 +463,7 @@
     const API_URL = "https://script.google.com/macros/s/AKfycbx4Ys2dDe5VyH4KomC4DBBFw3JXfsd2TzZE84G_zyO7tDG4w60wfhbxEsNsXNbclG9ODQ/exec";
     const PRINT_AGENT_URL = "http://127.0.0.1:9188";
     const SHOP_UPI_ID = "soumyainfotech@okaxis";
+    const DEVELOPER_WHATSAPP_NUMBER = "919776016457";
     pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
 
     const PRINTER_OPTIONS = ["HP LaserJet BW (Counter 1)", "Epson EcoTank Colour (Counter 2)", "Canon Legal Tray (Tray 3)"];
@@ -718,12 +719,14 @@
     function updateShopUI() {
       const badge = document.getElementById("shopBadge"); const logoutBtn = document.getElementById("logoutBtn");
       const adminTab = document.getElementById("tab-admin"); const authTab = document.getElementById("tab-auth");
-      const lockBanner = document.getElementById("lockBanner");
+      const upgradeBtn = document.getElementById("headerUpgradeBtn"); const lockBanner = document.getElementById("lockBanner");
       if (!currentShop) {
         badge.classList.add("hidden"); logoutBtn.classList.add("hidden"); adminTab.classList.add("hidden");
-        authTab.classList.remove("hidden"); lockBanner.classList.add("hidden"); syncSubmitButtonState(); return;
+        upgradeBtn.classList.add("hidden"); authTab.classList.remove("hidden"); lockBanner.classList.add("hidden");
+        syncSubmitButtonState(); return;
       }
-      badge.classList.remove("hidden"); logoutBtn.classList.remove("hidden"); adminTab.classList.remove("hidden"); authTab.classList.add("hidden");
+      badge.classList.remove("hidden"); logoutBtn.classList.remove("hidden"); adminTab.classList.remove("hidden");
+      upgradeBtn.classList.remove("hidden"); authTab.classList.add("hidden");
       document.getElementById("shopIdText").textContent = currentShop.shop_id;
       document.getElementById("planBadge").textContent = currentShop.plan_status;
       document.getElementById("trialCounterText").textContent = `${currentShop.jobs_used}/${currentShop.job_limit} jobs`;
@@ -1086,15 +1089,55 @@
       catch (err) { showAlert("Network error: " + err.message, "error"); }
     }
 
-    function openPaymentModal() { document.getElementById("paymentModal").classList.remove("hidden"); }
+    function openPaymentModal() {
+      const shopId = currentShop?.shop_id || document.getElementById("custShopId").value.trim().toUpperCase();
+      const amtInput = document.getElementById("payAmount");
+      if (!amtInput.value) amtInput.value = "999";
+
+      const box = document.getElementById("lastPaymentBox");
+      const saved = shopId ? localStorage.getItem(`soumya_last_payment_${shopId}`) : null;
+      if (saved) {
+        const last = JSON.parse(saved);
+        box.textContent = `Last request: ${last.payment_id} • ₹${last.amount} • UTR: ${last.utr_ref} • ${last.status}`;
+        box.classList.remove("hidden");
+      } else {
+        box.classList.add("hidden");
+      }
+      document.getElementById("paymentModal").classList.remove("hidden");
+    }
+
     function closePaymentModal() { document.getElementById("paymentModal").classList.add("hidden"); }
 
     async function submitPaymentRequest(e) {
       e.preventDefault();
       const shopId = currentShop?.shop_id || document.getElementById("custShopId").value.trim().toUpperCase();
       if (!shopId) return showAlert("Shop ID required", "error");
-      try { const res = await callBackend({ action: "SUBMIT_PAYMENT_REQUEST", shop_id: shopId, amount: Number(document.getElementById("payAmount").value), utr_ref: document.getElementById("payUtr").value.trim() }); if (!res.success) return showAlert(res.error || "Request failed", "error"); closePaymentModal(); showAlert(res.message || "Payment request submitted!", "success"); }
-      catch (err) { showAlert("Network error: " + err.message, "error"); }
+
+      const amount = Number(document.getElementById("payAmount").value);
+      const utrRef = document.getElementById("payUtr").value.trim();
+
+      try {
+        const res = await callBackend({ action: "SUBMIT_PAYMENT_REQUEST", shop_id: shopId, amount, utr_ref: utrRef });
+        if (!res.success) return showAlert(res.error || "Request failed", "error");
+
+        localStorage.setItem(
+          `soumya_last_payment_${shopId}`,
+          JSON.stringify({ payment_id: res.payment_id, amount, utr_ref: utrRef, status: "PENDING_VERIFICATION" })
+        );
+        document.getElementById("payUtr").value = "";
+        closePaymentModal();
+        showAlert(`${res.payment_id} (₹${amount}) submitted! WhatsApp alert 9776016457 ke liye ready hai.`, "success");
+
+        const fallbackText = encodeURIComponent(
+          `Soumya Print Kiosk - Plan Upgrade Request\nShop ID: ${shopId}\nAmount: Rs.${amount}\nUTR: ${utrRef}\nDeveloper jaane aur software update karein.`
+        );
+        const waUrl = res.whatsapp_url || `https://wa.me/${DEVELOPER_WHATSAPP_NUMBER}?text=${fallbackText}`;
+        if (!res.whatsapp_sent) {
+          window.open(waUrl, "_blank", "noopener,noreferrer");
+        }
+      } catch (err) {
+        showAlert("Network error: " + err.message, "error");
+      }
     }
 
     (function init() {
