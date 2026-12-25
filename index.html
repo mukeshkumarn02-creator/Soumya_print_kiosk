@@ -140,7 +140,7 @@
           </div>
 
           <div class="grid grid-cols-3 gap-2 text-center text-[11px] font-semibold">
-            <div class="bg-white/15 rounded-xl py-1.5">1. Upload</div>
+            <div class="bg-white/15 rounded-xl py-1.5">1. Multi Upload</div>
             <div class="bg-white/15 rounded-xl py-1.5">2. Crop &amp; Clean</div>
             <div class="bg-white/15 rounded-xl py-1.5">3. Pay &amp; Submit</div>
           </div>
@@ -152,13 +152,13 @@
             <input type="text" id="custName" placeholder="Walk-in Customer (Optional)" class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-50 border border-slate-200 text-sm" />
           </div>
 
-          <input type="file" id="galleryInput" accept="image/jpeg,image/png,image/*" class="hidden" onchange="handleFileSelect(event)" />
-          <input type="file" id="fileInput" accept="application/pdf,.pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,.docx,image/jpeg,image/png,.jpg,.jpeg,.png" class="hidden" onchange="handleFileSelect(event)" />
+          <input type="file" id="galleryInput" accept="image/jpeg,image/png,image/*" multiple class="hidden" onchange="handleFileSelect(event)" />
+          <input type="file" id="fileInput" accept="application/pdf,.pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,.docx,image/jpeg,image/png,.jpg,.jpeg,.png" multiple class="hidden" onchange="handleFileSelect(event)" />
 
           <div class="grid grid-cols-2 gap-3">
             <button type="button" onclick="document.getElementById('galleryInput').click()" class="touch-btn rounded-3xl bg-indigo-600 hover:bg-indigo-700 text-white p-4 text-left shadow-sm">
               <div class="text-sm font-bold">Gallery</div>
-              <div class="text-[11px] text-indigo-100 mt-0.5">Photos (JPG/PNG)</div>
+              <div class="text-[11px] text-indigo-100 mt-0.5">Multiple Photos (JPG/PNG)</div>
             </button>
             <button type="button" onclick="document.getElementById('fileInput').click()" class="touch-btn rounded-3xl bg-white hover:bg-slate-50 border-2 border-slate-200 text-slate-800 p-4 text-left shadow-sm">
               <div class="text-sm font-bold">Files</div>
@@ -176,6 +176,14 @@
                 <input type="checkbox" id="aiCleanToggle" checked onchange="processPagesForCleanPdf()" class="w-4 h-4 accent-indigo-600" />
                 <span class="text-xs font-bold text-slate-800">Auto Clean</span>
               </label>
+            </div>
+
+            <div class="flex items-center justify-between gap-2 bg-slate-50 px-3 py-2 rounded-2xl border border-slate-200">
+              <div>
+                <div class="text-xs font-bold text-slate-800">2-Side ID Card (1 Page)</div>
+                <div class="text-[11px] text-slate-500">Aadhaar / Voter front &amp; back ek page par</div>
+              </div>
+              <input type="checkbox" id="twoSideIdToggle" onchange="processPagesForCleanPdf()" class="w-4 h-4 accent-indigo-600" />
             </div>
 
             <div class="grid grid-cols-3 gap-2">
@@ -210,7 +218,7 @@
               <span id="metaPages" class="text-xs font-mono font-bold text-indigo-600"></span>
             </div>
             <div id="previewContainer" class="min-h-[190px] rounded-2xl bg-slate-100 flex flex-col items-center justify-center p-3 text-center text-slate-500 text-xs">
-              Upload a dark or blurry photo/PDF to crop &amp; auto-clean.
+              Upload multiple photos/PDF to crop, merge 2-side ID &amp; auto-clean.
             </div>
             <p id="metaFileName" class="text-xs font-semibold text-slate-700 mt-2 truncate hidden"></p>
           </div>
@@ -524,8 +532,6 @@
     const DEVELOPER_WHATSAPP_NUMBER = "919776016457";
     pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
 
-    const PRINTER_OPTIONS = ["HP LaserJet BW (Counter 1)", "Epson EcoTank Colour (Counter 2)", "Canon Legal Tray (Tray 3)"];
-
     let currentShop = JSON.parse(localStorage.getItem("soumya_kiosk_shop") || "null");
     let shopSettings = { phonepe_upi: DEFAULT_UPI_ID, bw_rate: 2, color_rate: 10, legal_extra: 1, double_discount_pct: 10 };
     let jobsCache = [];
@@ -543,10 +549,7 @@
     let deferredInstallPrompt = null;
     let cropperInstance = null;
 
-    window.addEventListener("beforeinstallprompt", (e) => {
-      e.preventDefault();
-      deferredInstallPrompt = e;
-    });
+    window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); deferredInstallPrompt = e; });
 
     function openCropModal() {
       if (!rawPageCanvases.length) return showAlert("Pehle image ya PDF upload karein.", "error");
@@ -554,9 +557,7 @@
       target.src = rawPageCanvases[0].toDataURL("image/png");
       document.getElementById("cropModal").classList.remove("hidden");
       if (cropperInstance) { cropperInstance.destroy(); cropperInstance = null; }
-      setTimeout(() => {
-        cropperInstance = new Cropper(target, { viewMode: 1, autoCropArea: 0.9, responsive: true, background: false });
-      }, 100);
+      setTimeout(() => { cropperInstance = new Cropper(target, { viewMode: 1, autoCropArea: 0.9, responsive: true, background: false }); }, 100);
     }
 
     function closeCropModal() {
@@ -577,7 +578,6 @@
     async function saveCustomerLauncher() {
       const shopId = (document.getElementById("custShopId")?.value || currentShop?.shop_id || "SHP-1001").trim().toUpperCase();
       const targetUrl = `${window.location.origin}${window.location.pathname}?shop=${encodeURIComponent(shopId)}`;
-
       if (deferredInstallPrompt) {
         deferredInstallPrompt.prompt();
         const choice = await deferredInstallPrompt.userChoice;
@@ -736,10 +736,11 @@
       rawPageCanvases = []; cleanPageDataUrls = []; docState = { fileName: "", pages: 0, valid: false };
       ["custName", "galleryInput", "fileInput", "phonePeUtrInput"].forEach(id => (document.getElementById(id).value = ""));
       document.getElementById("copiesInput").value = "1"; document.getElementById("pageRangeInput").value = "ALL";
+      document.getElementById("twoSideIdToggle").checked = false;
       document.getElementById("progressWrap").classList.add("hidden"); document.getElementById("metaFileName").classList.add("hidden");
       document.getElementById("metaPages").textContent = ""; document.getElementById("downloadPdfBtn").disabled = true;
       document.getElementById("cropBtn").disabled = true;
-      document.getElementById("previewContainer").innerHTML = "Upload a dark or blurry photo/PDF to crop &amp; auto-clean.";
+      document.getElementById("previewContainer").innerHTML = "Upload multiple photos/PDF to crop, merge 2-side ID &amp; auto-clean.";
       recalcPrice(); syncSubmitButtonState();
     }
     function showAlert(msg, type = "info") {
@@ -823,38 +824,126 @@
       for (let i = 0; i < d.length; i += 4) { const lum = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]; if (mode === "SHARP_BW") { const v = lum > 165 ? 255 : Math.max(0, (lum - 55) * 1.65); d[i] = d[i + 1] = d[i + 2] = v; } else if (lum > 215) { d[i] = d[i + 1] = d[i + 2] = 255; } }
       ctx.putImageData(imgData, 0, 0); return out;
     }
-    async function processPagesForCleanPdf() {
-      if (!rawPageCanvases.length) return; const enabled = document.getElementById("aiCleanToggle").checked; cleanPageDataUrls = [];
-      const preview = document.getElementById("previewContainer"); preview.innerHTML = "";
-      rawPageCanvases.forEach((rawCanvas, idx) => { const cleanCanvas = enhanceCanvas_(rawCanvas, enabled, scanMode); const dataUrl = cleanCanvas.toDataURL("image/jpeg", 0.9); cleanPageDataUrls.push({ dataUrl, width: cleanCanvas.width, height: cleanCanvas.height }); if (idx === 0) { const img = document.createElement("img"); img.src = dataUrl; img.className = "max-h-52 rounded-xl shadow object-contain"; preview.appendChild(img); } });
-      document.getElementById("downloadPdfBtn").disabled = cleanPageDataUrls.length === 0;
+
+    function buildTwoSideSheetCanvas_(items) {
+      const sheet = document.createElement("canvas");
+      sheet.width = 1654;
+      sheet.height = 1169;
+      const ctx = sheet.getContext("2d");
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, sheet.width, sheet.height);
+
+      const slots = [
+        { x: 60, y: 160, w: 730, h: 840 },
+        { x: 864, y: 160, w: 730, h: 840 }
+      ];
+
+      items.slice(0, 2).forEach((item, idx) => {
+        const img = new Image();
+        img.src = item.dataUrl;
+        const slot = slots[idx];
+        const ratio = Math.min(slot.w / item.width, slot.h / item.height);
+        const dw = item.width * ratio;
+        const dh = item.height * ratio;
+        const dx = slot.x + (slot.w - dw) / 2;
+        const dy = slot.y + (slot.h - dh) / 2;
+        ctx.drawImage(img, dx, dy, dw, dh);
+      });
+
+      return { dataUrl: sheet.toDataURL("image/jpeg", 0.92), width: sheet.width, height: sheet.height };
     }
+
+    async function processPagesForCleanPdf() {
+      if (!rawPageCanvases.length) return;
+      const enabled = document.getElementById("aiCleanToggle").checked;
+      const twoSideId = document.getElementById("twoSideIdToggle")?.checked;
+
+      const cleaned = rawPageCanvases.map((rawCanvas) => {
+        const cleanCanvas = enhanceCanvas_(rawCanvas, enabled, scanMode);
+        return { dataUrl: cleanCanvas.toDataURL("image/jpeg", 0.9), width: cleanCanvas.width, height: cleanCanvas.height };
+      });
+
+      if (twoSideId && cleaned.length >= 2) {
+        cleanPageDataUrls = [];
+        for (let i = 0; i < cleaned.length; i += 2) {
+          cleanPageDataUrls.push(buildTwoSideSheetCanvas_(cleaned.slice(i, i + 2)));
+        }
+        docState.pages = cleanPageDataUrls.length;
+      } else {
+        cleanPageDataUrls = cleaned;
+        docState.pages = rawPageCanvases.length;
+      }
+
+      const preview = document.getElementById("previewContainer");
+      preview.innerHTML = "";
+      const img = document.createElement("img");
+      img.src = cleanPageDataUrls[0].dataUrl;
+      img.className = "max-h-52 rounded-xl shadow object-contain";
+      preview.appendChild(img);
+
+      document.getElementById("metaPages").textContent = `${docState.pages} pg`;
+      document.getElementById("downloadPdfBtn").disabled = cleanPageDataUrls.length === 0;
+      recalcPrice();
+    }
+
     function downloadCleanPdf() {
-      if (!cleanPageDataUrls.length || !window.jspdf?.jsPDF) return; const { jsPDF } = window.jspdf; const isLegal = printOpts.paper === "LEGAL";
-      const pdf = new jsPDF({ unit: "pt", format: isLegal ? "legal" : "a4" });
-      cleanPageDataUrls.forEach((p, i) => { if (i > 0) pdf.addPage(isLegal ? "legal" : "a4"); const pw = pdf.internal.pageSize.getWidth(); const ph = pdf.internal.pageSize.getHeight(); const ratio = Math.min(pw / p.width, ph / p.height); pdf.addImage(p.dataUrl, "JPEG", (pw - p.width * ratio) / 2, (ph - p.height * ratio) / 2, p.width * ratio, p.height * ratio); });
+      if (!cleanPageDataUrls.length || !window.jspdf?.jsPDF) return;
+      const { jsPDF } = window.jspdf;
+      const twoSideId = document.getElementById("twoSideIdToggle")?.checked;
+      const isLegal = printOpts.paper === "LEGAL";
+      const format = twoSideId ? "a4" : (isLegal ? "legal" : "a4");
+      const orientation = twoSideId ? "landscape" : "portrait";
+      const pdf = new jsPDF({ unit: "pt", format, orientation });
+
+      cleanPageDataUrls.forEach((p, i) => {
+        if (i > 0) pdf.addPage(format, orientation);
+        const pw = pdf.internal.pageSize.getWidth();
+        const ph = pdf.internal.pageSize.getHeight();
+        const ratio = Math.min(pw / p.width, ph / p.height);
+        pdf.addImage(p.dataUrl, "JPEG", (pw - p.width * ratio) / 2, (ph - p.height * ratio) / 2, p.width * ratio, p.height * ratio);
+      });
       pdf.save(`${(docState.fileName || "document").replace(/\.[^.]+$/, "")}-CLEAN.pdf`);
     }
+
     async function handleFileSelect(e) {
-      const file = e.target.files[0]; if (!file) return;
+      const files = Array.from(e.target.files || []);
+      if (!files.length) return;
       const allowed = ["application/pdf", "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "image/jpeg", "image/png"];
-      if (!allowed.includes(file.type) && !file.name.match(/\.(pdf|docx|jpg|jpeg|png)$/i)) return showAlert("Only PDF, DOCX, JPG, and PNG files are allowed.", "error");
-      if (file.size > 25 * 1024 * 1024) return showAlert("File size exceeds 25 MB limit.", "error");
-      document.getElementById("progressWrap").classList.remove("hidden"); rawPageCanvases = []; const baseName = file.name.replace(/\.[^.]+$/, "");
-      docState = { fileName: `${baseName}-CLEAN.pdf`, pages: 1, valid: true };
-      if (file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf")) {
-        const pdf = await pdfjsLib.getDocument({ data: await file.arrayBuffer() }).promise; const maxPages = Math.min(pdf.numPages, 25);
-        for (let p = 1; p <= maxPages; p++) { const page = await pdf.getPage(p); const viewport = page.getViewport({ scale: 1.5 }); const c = document.createElement("canvas"); c.width = viewport.width; c.height = viewport.height; await page.render({ canvasContext: c.getContext("2d"), viewport }).promise; rawPageCanvases.push(c); }
-        docState.pages = pdf.numPages;
-      } else if (file.type.startsWith("image/") || file.name.match(/\.(jpg|jpeg|png)$/i)) {
-        const img = new Image(); img.src = URL.createObjectURL(file); await new Promise((res, rej) => { img.onload = res; img.onerror = rej; });
-        const c = document.createElement("canvas"); c.width = img.naturalWidth; c.height = img.naturalHeight; c.getContext("2d").drawImage(img, 0, 0); rawPageCanvases.push(c); docState.pages = 1;
-      } else { document.getElementById("previewContainer").innerHTML = `<div class="p-3"><p class="font-bold text-slate-700">${file.name}</p></div>`; docState.fileName = file.name; }
+      rawPageCanvases = [];
+      let totalPages = 0;
+
+      for (const file of files) {
+        if (!allowed.includes(file.type) && !file.name.match(/\.(pdf|docx|jpg|jpeg|png)$/i)) { showAlert("Only PDF, DOCX, JPG, and PNG files are allowed.", "error"); continue; }
+        if (file.size > 25 * 1024 * 1024) { showAlert(`${file.name} exceeds 25 MB limit.`, "error"); continue; }
+        if (file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf")) {
+          const pdf = await pdfjsLib.getDocument({ data: await file.arrayBuffer() }).promise;
+          const maxPages = Math.min(pdf.numPages, 25);
+          for (let p = 1; p <= maxPages; p++) {
+            const page = await pdf.getPage(p); const viewport = page.getViewport({ scale: 1.5 });
+            const c = document.createElement("canvas"); c.width = viewport.width; c.height = viewport.height;
+            await page.render({ canvasContext: c.getContext("2d"), viewport }).promise; rawPageCanvases.push(c);
+          }
+          totalPages += pdf.numPages;
+        } else if (file.type.startsWith("image/") || file.name.match(/\.(jpg|jpeg|png)$/i)) {
+          const img = new Image(); img.src = URL.createObjectURL(file);
+          await new Promise((res, rej) => { img.onload = res; img.onerror = rej; });
+          const c = document.createElement("canvas"); c.width = img.naturalWidth; c.height = img.naturalHeight;
+          c.getContext("2d").drawImage(img, 0, 0); rawPageCanvases.push(c); totalPages += 1;
+        }
+      }
+
+      if (!rawPageCanvases.length) return;
+      const baseName = files[0].name.replace(/\.[^.]+$/, "");
+      docState = { fileName: `${baseName}-CLEAN.pdf`, pages: totalPages, valid: true };
+      document.getElementById("progressWrap").classList.remove("hidden");
       await processPagesForCleanPdf();
-      document.getElementById("cropBtn").disabled = rawPageCanvases.length === 0;
-      const nameEl = document.getElementById("metaFileName"); nameEl.textContent = docState.fileName; nameEl.classList.remove("hidden");
-      document.getElementById("metaPages").textContent = `${docState.pages} pg`; recalcPrice(); syncSubmitButtonState(); e.target.value = "";
+      document.getElementById("cropBtn").disabled = false;
+      const nameEl = document.getElementById("metaFileName");
+      nameEl.textContent = files.length > 1 ? `${files.length} files (${docState.fileName})` : docState.fileName;
+      nameEl.classList.remove("hidden");
+      recalcPrice(); syncSubmitButtonState(); e.target.value = "";
     }
+
     async function confirmAndSubmitJob() {
       const shopId = (document.getElementById("custShopId").value || currentShop?.shop_id || "").trim().toUpperCase(); if (!shopId || !docState.valid) return;
       const copies = Math.max(1, Number(document.getElementById("copiesInput").value) || 1); const pages = Number(document.getElementById("summaryPages").textContent) || 1;
