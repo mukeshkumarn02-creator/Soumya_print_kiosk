@@ -168,11 +168,11 @@
             <div class="flex items-center justify-between gap-2">
               <div>
                 <div class="text-xs font-bold uppercase text-indigo-600">AI Document Cleaner</div>
-                <div class="text-[11px] text-slate-500">Crop, fix dark / blurry scans &amp; export clean PDF</div>
+                <div class="text-[11px] text-slate-500">Selected item par Crop &amp; Clean lagayein</div>
               </div>
               <label class="inline-flex items-center gap-2 cursor-pointer">
-                <input type="checkbox" id="aiCleanToggle" checked onchange="processPagesForCleanPdf()" class="w-4 h-4 accent-indigo-600" />
-                <span class="text-xs font-bold text-slate-800">Auto Clean</span>
+                <input type="checkbox" id="aiCleanToggle" checked onchange="toggleSelectedClean()" class="w-4 h-4 accent-indigo-600" />
+                <span class="text-xs font-bold text-slate-800">Clean Selected</span>
               </label>
             </div>
 
@@ -181,7 +181,7 @@
                 <div class="text-xs font-bold text-slate-800">2-Side ID Card (1 Page)</div>
                 <div class="text-[11px] text-slate-500">Aadhaar / Voter front &amp; back ek page par</div>
               </div>
-              <input type="checkbox" id="twoSideIdToggle" onchange="processPagesForCleanPdf()" class="w-4 h-4 accent-indigo-600" />
+              <input type="checkbox" id="twoSideIdToggle" onchange="rebuildSheetsAndPreview()" class="w-4 h-4 accent-indigo-600" />
             </div>
 
             <div class="grid grid-cols-3 gap-2">
@@ -191,7 +191,7 @@
             </div>
 
             <div class="grid grid-cols-2 gap-2">
-              <button type="button" onclick="openCropModal()" id="cropBtn" disabled class="w-full py-2.5 rounded-2xl bg-indigo-600 disabled:opacity-40 text-white text-xs font-bold">Crop Image</button>
+              <button type="button" onclick="openCropModal()" id="cropBtn" disabled class="w-full py-2.5 rounded-2xl bg-indigo-600 disabled:opacity-40 text-white text-xs font-bold">Crop Selected</button>
               <button type="button" onclick="downloadCleanPdf()" id="downloadPdfBtn" disabled class="w-full py-2.5 rounded-2xl bg-slate-900 disabled:opacity-40 text-white text-xs font-bold">Download Clean PDF</button>
             </div>
           </div>
@@ -206,15 +206,30 @@
             </div>
           </div>
 
-          <div class="bg-white rounded-3xl p-4 border border-slate-200 shadow-sm">
-            <div class="flex items-center justify-between mb-2">
-              <span class="text-xs font-bold uppercase text-slate-400">Clean PDF Preview</span>
-              <span id="metaPages" class="text-xs font-mono font-bold text-indigo-600"></span>
+          <!-- Slide / Sheet Preview + Clickable Strip -->
+          <div class="bg-white rounded-3xl p-4 border border-slate-200 shadow-sm space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-bold uppercase text-slate-400">Preview (<span id="activeSlideLabel">0 / 0</span>)</span>
+              <div class="flex items-center gap-1.5">
+                <button type="button" onclick="slidePage(-1)" id="prevSlideBtn" disabled class="px-2.5 py-1 rounded-lg bg-slate-100 disabled:opacity-40 text-xs font-bold">Prev</button>
+                <button type="button" onclick="slidePage(1)" id="nextSlideBtn" disabled class="px-2.5 py-1 rounded-lg bg-slate-100 disabled:opacity-40 text-xs font-bold">Next</button>
+              </div>
             </div>
+
             <div id="previewContainer" class="min-h-[190px] rounded-2xl bg-slate-100 flex flex-col items-center justify-center p-3 text-center text-slate-500 text-xs">
               Upload multiple photos/PDF to crop, merge 2-side ID &amp; auto-clean.
             </div>
-            <p id="metaFileName" class="text-xs font-semibold text-slate-700 mt-2 truncate hidden"></p>
+
+            <!-- Clickable Slides Strip (all pages/sheets 1-by-1) -->
+            <div id="slidesStrip" class="flex gap-2 overflow-x-auto pb-1"></div>
+
+            <!-- Clickable Source Pages Strip (each uploaded image/PDF page for Crop & Clean) -->
+            <div id="sourcePagesWrap" class="hidden pt-2 border-t border-slate-100 space-y-1.5">
+              <div class="text-[11px] font-bold uppercase text-slate-400">Uploaded Pages (Tap to select for Crop / Clean)</div>
+              <div id="sourcePagesStrip" class="flex gap-2 overflow-x-auto pb-1"></div>
+            </div>
+
+            <p id="metaFileName" class="text-xs font-semibold text-slate-700 truncate hidden"></p>
           </div>
 
           <div class="bg-white rounded-3xl p-4 border border-slate-200 shadow-sm space-y-3">
@@ -435,7 +450,7 @@
   <div id="cropModal" class="hidden fixed inset-0 bg-slate-950/80 flex items-center justify-center p-4 z-50">
     <div class="bg-white rounded-3xl max-w-md w-full p-4 space-y-3 shadow-xl">
       <div class="flex items-center justify-between">
-        <h3 class="font-bold text-sm text-slate-900">Crop Document (Ungli se set karein)</h3>
+        <h3 id="cropModalTitle" class="font-bold text-sm text-slate-900">Crop Document</h3>
         <button type="button" onclick="closeCropModal()" class="text-slate-400 hover:text-slate-700 text-xl leading-none">&times;</button>
       </div>
       <div class="w-full max-h-[60vh] overflow-hidden rounded-2xl bg-slate-100">
@@ -524,8 +539,13 @@
     let printOpts = { color: "BW", paper: "A4", sides: "SINGLE" };
     let selectedPayMode = "CASH";
     let scanMode = "DOC_SCAN";
-    let rawPageCanvases = [];
-    let cleanPageDataUrls = [];
+
+    // Per-page items so every uploaded image/PDF page can be selected, cropped & cleaned independently
+    let docItems = []; // { label, rawCanvas, cleanEnabled, cleanMode, cleanDataUrl, width, height }
+    let selectedSourceIdx = 0;
+    let sheetItems = []; // { label, dataUrl, width, height, sourceIndices }
+    let activeSlideIdx = 0;
+
     let docState = { fileName: "", pages: 0, valid: false };
     let adminSyncTimer = null;
     let isSyncingJobs = false;
@@ -538,10 +558,199 @@
       return Boolean(currentShop && currentShop.shop_id && currentShop.session_token && !isCustomerQrMode);
     }
 
+    function enhanceCanvas_(srcCanvas, enabled, mode) {
+      const out = document.createElement("canvas");
+      const maxW = 1400;
+      const scale = srcCanvas.width > maxW ? maxW / srcCanvas.width : 1;
+      out.width = Math.round(srcCanvas.width * scale);
+      out.height = Math.round(srcCanvas.height * scale);
+      const ctx = out.getContext("2d");
+      if (!enabled) { ctx.drawImage(srcCanvas, 0, 0, out.width, out.height); return out; }
+      if (mode === "SHARP_BW") ctx.filter = "grayscale(100%) contrast(185%) brightness(122%)";
+      else if (mode === "BRIGHT_COLOR") ctx.filter = "contrast(140%) brightness(118%) saturate(125%)";
+      else ctx.filter = "contrast(160%) brightness(120%) saturate(105%)";
+      ctx.drawImage(srcCanvas, 0, 0, out.width, out.height);
+      ctx.filter = "none";
+      const imgData = ctx.getImageData(0, 0, out.width, out.height);
+      const d = imgData.data;
+      for (let i = 0; i < d.length; i += 4) {
+        const lum = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+        if (mode === "SHARP_BW") { const v = lum > 165 ? 255 : Math.max(0, (lum - 55) * 1.65); d[i] = d[i + 1] = d[i + 2] = v; }
+        else if (lum > 215) { d[i] = d[i + 1] = d[i + 2] = 255; }
+      }
+      ctx.putImageData(imgData, 0, 0);
+      return out;
+    }
+
+    function recomputeItemClean_(idx) {
+      const item = docItems[idx];
+      if (!item) return;
+      const cleanCanvas = enhanceCanvas_(item.rawCanvas, item.cleanEnabled, item.cleanMode);
+      item.cleanDataUrl = cleanCanvas.toDataURL("image/jpeg", 0.9);
+      item.width = cleanCanvas.width;
+      item.height = cleanCanvas.height;
+    }
+
+    function buildTwoSideSheetCanvas_(pair) {
+      const sheet = document.createElement("canvas");
+      sheet.width = 1654;
+      sheet.height = 1169;
+      const ctx = sheet.getContext("2d");
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, sheet.width, sheet.height);
+
+      const slots = [
+        { x: 60, y: 160, w: 730, h: 840 },
+        { x: 864, y: 160, w: 730, h: 840 }
+      ];
+
+      pair.forEach((item, idx) => {
+        const img = new Image();
+        img.src = item.cleanDataUrl;
+        const slot = slots[idx];
+        const ratio = Math.min(slot.w / item.width, slot.h / item.height);
+        const dw = item.width * ratio;
+        const dh = item.height * ratio;
+        ctx.drawImage(img, slot.x + (slot.w - dw) / 2, slot.y + (slot.h - dh) / 2, dw, dh);
+      });
+
+      return {
+        label: pair.map(p => p.label).join(" + "),
+        dataUrl: sheet.toDataURL("image/jpeg", 0.92),
+        width: sheet.width,
+        height: sheet.height
+      };
+    }
+
+    function syncCleanControlsToSelected_() {
+      const item = docItems[selectedSourceIdx];
+      if (!item) return;
+      document.getElementById("aiCleanToggle").checked = item.cleanEnabled;
+      scanMode = item.cleanMode;
+      ["DOC_SCAN", "BRIGHT_COLOR", "SHARP_BW"].forEach(m => {
+        document.getElementById(`scan-${m}`).className = m === scanMode
+          ? "py-2 rounded-xl border-2 border-indigo-600 bg-indigo-50 text-indigo-700 text-[11px] font-bold"
+          : "py-2 rounded-xl border border-slate-200 text-[11px] font-bold";
+      });
+    }
+
+    function toggleSelectedClean() {
+      const item = docItems[selectedSourceIdx];
+      if (!item) return;
+      item.cleanEnabled = document.getElementById("aiCleanToggle").checked;
+      recomputeItemClean_(selectedSourceIdx);
+      rebuildSheetsAndPreview();
+    }
+
+    function setScanMode(mode) {
+      scanMode = mode;
+      ["DOC_SCAN", "BRIGHT_COLOR", "SHARP_BW"].forEach(m => {
+        document.getElementById(`scan-${m}`).className = m === mode
+          ? "py-2 rounded-xl border-2 border-indigo-600 bg-indigo-50 text-indigo-700 text-[11px] font-bold"
+          : "py-2 rounded-xl border border-slate-200 text-[11px] font-bold";
+      });
+      if (docItems[selectedSourceIdx]) {
+        docItems[selectedSourceIdx].cleanMode = mode;
+        docItems[selectedSourceIdx].cleanEnabled = true;
+        document.getElementById("aiCleanToggle").checked = true;
+        recomputeItemClean_(selectedSourceIdx);
+        rebuildSheetsAndPreview();
+      }
+    }
+
+    function selectSourceItem(idx) {
+      if (idx < 0 || idx >= docItems.length) return;
+      selectedSourceIdx = idx;
+      syncCleanControlsToSelected_();
+      const twoSideId = document.getElementById("twoSideIdToggle")?.checked;
+      activeSlideIdx = twoSideId ? Math.min(sheetItems.length - 1, Math.floor(idx / 2)) : Math.min(sheetItems.length - 1, idx);
+      renderPreviewAndStrips_();
+    }
+
+    function slidePage(delta) {
+      if (!sheetItems.length) return;
+      activeSlideIdx = (activeSlideIdx + delta + sheetItems.length) % sheetItems.length;
+      const twoSideId = document.getElementById("twoSideIdToggle")?.checked;
+      selectedSourceIdx = Math.min(docItems.length - 1, twoSideId ? activeSlideIdx * 2 : activeSlideIdx);
+      syncCleanControlsToSelected_();
+      renderPreviewAndStrips_();
+    }
+
+    function rebuildSheetsAndPreview() {
+      if (!docItems.length) return;
+      const twoSideId = document.getElementById("twoSideIdToggle")?.checked;
+      sheetItems = [];
+
+      if (twoSideId && docItems.length >= 2) {
+        for (let i = 0; i < docItems.length; i += 2) {
+          const pair = docItems.slice(i, i + 2);
+          const built = buildTwoSideSheetCanvas_(pair);
+          sheetItems.push({ ...built, sourceIdx: i });
+        }
+      } else {
+        sheetItems = docItems.map((it, i) => ({
+          label: it.label,
+          dataUrl: it.cleanDataUrl,
+          width: it.width,
+          height: it.height,
+          sourceIdx: i
+        }));
+      }
+
+      if (activeSlideIdx >= sheetItems.length) activeSlideIdx = 0;
+      docState.pages = sheetItems.length;
+      document.getElementById("metaPages").textContent = `${docState.pages} pg`;
+      document.getElementById("downloadPdfBtn").disabled = sheetItems.length === 0;
+      renderPreviewAndStrips_();
+      recalcPrice();
+    }
+
+    function renderPreviewAndStrips_() {
+      const container = document.getElementById("previewContainer");
+      const slidesStrip = document.getElementById("slidesStrip");
+      const srcWrap = document.getElementById("sourcePagesWrap");
+      const srcStrip = document.getElementById("sourcePagesStrip");
+
+      if (!sheetItems.length) {
+        document.getElementById("activeSlideLabel").textContent = "0 / 0";
+        document.getElementById("prevSlideBtn").disabled = true;
+        document.getElementById("nextSlideBtn").disabled = true;
+        slidesStrip.innerHTML = "";
+        srcWrap.classList.add("hidden");
+        return;
+      }
+
+      const active = sheetItems[activeSlideIdx];
+      document.getElementById("activeSlideLabel").textContent = `${activeSlideIdx + 1} / ${sheetItems.length}`;
+      document.getElementById("prevSlideBtn").disabled = sheetItems.length <= 1;
+      document.getElementById("nextSlideBtn").disabled = sheetItems.length <= 1;
+
+      container.innerHTML = `<img src="${active.dataUrl}" alt="${active.label}" class="max-h-56 rounded-xl shadow object-contain" /><div class="text-[11px] font-semibold text-slate-600 mt-2">${active.label}</div>`;
+
+      slidesStrip.innerHTML = sheetItems.map((s, i) => `
+        <button type="button" onclick="activeSlideIdx=${i}; selectedSourceIdx=Math.min(docItems.length-1, ${s.sourceIdx}); syncCleanControlsToSelected_(); renderPreviewAndStrips_();"
+          class="shrink-0 w-16 rounded-xl overflow-hidden border-2 ${i === activeSlideIdx ? "border-indigo-600 ring-2 ring-indigo-200" : "border-slate-200"} bg-white">
+          <img src="${s.dataUrl}" class="w-full h-12 object-cover" />
+          <div class="text-[10px] font-bold py-0.5 text-center text-slate-700">P${i + 1}</div>
+        </button>
+      `).join("");
+
+      srcWrap.classList.remove("hidden");
+      srcStrip.innerHTML = docItems.map((it, i) => `
+        <button type="button" onclick="selectSourceItem(${i})"
+          class="shrink-0 w-16 rounded-xl overflow-hidden border-2 ${i === selectedSourceIdx ? "border-emerald-600 ring-2 ring-emerald-200" : "border-slate-200"} bg-white">
+          <img src="${it.cleanDataUrl}" class="w-full h-12 object-cover" />
+          <div class="text-[10px] font-bold py-0.5 text-center ${i === selectedSourceIdx ? "text-emerald-700" : "text-slate-600"}">${it.label}</div>
+        </button>
+      `).join("");
+    }
+
     function openCropModal() {
-      if (!rawPageCanvases.length) return showAlert("Pehle image ya PDF upload karein.", "error");
+      const item = docItems[selectedSourceIdx];
+      if (!item) return showAlert("Pehle image ya PDF upload karein.", "error");
+      document.getElementById("cropModalTitle").textContent = `Crop ${item.label}`;
       const target = document.getElementById("cropTargetImg");
-      target.src = rawPageCanvases[0].toDataURL("image/png");
+      target.src = item.rawCanvas.toDataURL("image/png");
       document.getElementById("cropModal").classList.remove("hidden");
       if (cropperInstance) { cropperInstance.destroy(); cropperInstance = null; }
       setTimeout(() => { cropperInstance = new Cropper(target, { viewMode: 1, autoCropArea: 0.9, responsive: true, background: false }); }, 100);
@@ -553,24 +762,100 @@
     }
 
     async function applyCrop() {
-      if (!cropperInstance) return;
+      if (!cropperInstance || !docItems[selectedSourceIdx]) return;
       const croppedCanvas = cropperInstance.getCroppedCanvas({ maxWidth: 1600, maxHeight: 2000, fillColor: "#ffffff" });
       if (!croppedCanvas) return;
-      rawPageCanvases[0] = croppedCanvas;
+      docItems[selectedSourceIdx].rawCanvas = croppedCanvas;
+      recomputeItemClean_(selectedSourceIdx);
       closeCropModal();
-      await processPagesForCleanPdf();
-      showAlert("Image crop ho gayi aur auto-clean apply ho gaya.", "success");
+      rebuildSheetsAndPreview();
+      showAlert(`${docItems[selectedSourceIdx].label} crop aur clean ho gaya.`, "success");
+    }
+
+    async function handleFileSelect(e) {
+      const files = Array.from(e.target.files || []);
+      if (!files.length) return;
+      const allowed = ["application/pdf", "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "image/jpeg", "image/png"];
+      docItems = [];
+      let totalPages = 0;
+
+      for (const file of files) {
+        if (!allowed.includes(file.type) && !file.name.match(/\.(pdf|docx|jpg|jpeg|png)$/i)) { showAlert("Only PDF, DOCX, JPG, and PNG files are allowed.", "error"); continue; }
+        if (file.size > 25 * 1024 * 1024) { showAlert(`${file.name} exceeds 25 MB limit.`, "error"); continue; }
+        if (file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf")) {
+          const pdf = await pdfjsLib.getDocument({ data: await file.arrayBuffer() }).promise;
+          const maxPages = Math.min(pdf.numPages, 25);
+          for (let p = 1; p <= maxPages; p++) {
+            const page = await pdf.getPage(p);
+            const viewport = page.getViewport({ scale: 1.5 });
+            const c = document.createElement("canvas");
+            c.width = viewport.width; c.height = viewport.height;
+            await page.render({ canvasContext: c.getContext("2d"), viewport }).promise;
+            const idx = docItems.length;
+            docItems.push({ label: `Img ${idx + 1}`, rawCanvas: c, cleanEnabled: true, cleanMode: "DOC_SCAN", cleanDataUrl: "", width: c.width, height: c.height });
+            recomputeItemClean_(idx);
+          }
+          totalPages += pdf.numPages;
+        } else if (file.type.startsWith("image/") || file.name.match(/\.(jpg|jpeg|png)$/i)) {
+          const img = new Image(); img.src = URL.createObjectURL(file);
+          await new Promise((res, rej) => { img.onload = res; img.onerror = rej; });
+          const c = document.createElement("canvas"); c.width = img.naturalWidth; c.height = img.naturalHeight;
+          c.getContext("2d").drawImage(img, 0, 0);
+          const idx = docItems.length;
+          docItems.push({ label: `Img ${idx + 1}`, rawCanvas: c, cleanEnabled: true, cleanMode: "DOC_SCAN", cleanDataUrl: "", width: c.width, height: c.height });
+          recomputeItemClean_(idx);
+          totalPages += 1;
+        }
+      }
+
+      if (!docItems.length) return;
+      selectedSourceIdx = 0; activeSlideIdx = 0;
+      const baseName = files[0].name.replace(/\.[^.]+$/, "");
+      docState = { fileName: `${baseName}-CLEAN.pdf`, pages: totalPages, valid: true };
+      document.getElementById("progressWrap").classList.remove("hidden");
+      document.getElementById("cropBtn").disabled = false;
+      const nameEl = document.getElementById("metaFileName");
+      nameEl.textContent = files.length > 1 ? `${files.length} files (${docState.fileName})` : docState.fileName;
+      nameEl.classList.remove("hidden");
+      syncCleanControlsToSelected_();
+      rebuildSheetsAndPreview();
+      syncSubmitButtonState();
+      e.target.value = "";
+    }
+
+    function downloadCleanPdf() {
+      if (!sheetItems.length || !window.jspdf?.jsPDF) return;
+      const { jsPDF } = window.jspdf;
+      const twoSideId = document.getElementById("twoSideIdToggle")?.checked;
+      const format = twoSideId ? "a4" : (printOpts.paper === "LEGAL" ? "legal" : "a4");
+      const orientation = twoSideId ? "landscape" : "portrait";
+      const pdf = new jsPDF({ unit: "pt", format, orientation });
+      sheetItems.forEach((p, i) => {
+        if (i > 0) pdf.addPage(format, orientation);
+        const pw = pdf.internal.pageSize.getWidth(); const ph = pdf.internal.pageSize.getHeight();
+        const ratio = Math.min(pw / p.width, ph / p.height);
+        pdf.addImage(p.dataUrl, "JPEG", (pw - p.width * ratio) / 2, (ph - p.height * ratio) / 2, p.width * ratio, p.height * ratio);
+      });
+      pdf.save(`${(docState.fileName || "document").replace(/\.[^.]+$/, "")}-CLEAN.pdf`);
+    }
+
+    function resetCustomerFormAfterSubmit() {
+      docItems = []; sheetItems = []; selectedSourceIdx = 0; activeSlideIdx = 0;
+      docState = { fileName: "", pages: 0, valid: false };
+      ["custName", "galleryInput", "fileInput", "phonePeUtrInput"].forEach(id => (document.getElementById(id).value = ""));
+      document.getElementById("copiesInput").value = "1"; document.getElementById("pageRangeInput").value = "ALL";
+      document.getElementById("twoSideIdToggle").checked = false;
+      document.getElementById("progressWrap").classList.add("hidden"); document.getElementById("metaFileName").classList.add("hidden");
+      document.getElementById("metaPages").textContent = ""; document.getElementById("downloadPdfBtn").disabled = true;
+      document.getElementById("cropBtn").disabled = true;
+      document.getElementById("previewContainer").innerHTML = "Upload multiple photos/PDF to crop, merge 2-side ID &amp; auto-clean.";
+      renderPreviewAndStrips_(); recalcPrice(); syncSubmitButtonState();
     }
 
     async function saveCustomerLauncher() {
       const shopId = (document.getElementById("custShopId")?.value || currentShop?.shop_id || "SHP-1001").trim().toUpperCase();
       const targetUrl = `${window.location.origin}${window.location.pathname}?shop=${encodeURIComponent(shopId)}`;
-      if (deferredInstallPrompt) {
-        deferredInstallPrompt.prompt();
-        const choice = await deferredInstallPrompt.userChoice;
-        deferredInstallPrompt = null;
-        if (choice.outcome === "accepted") { showAlert("Customer App shortcut mobile home screen par save ho gaya.", "success"); return; }
-      }
+      if (deferredInstallPrompt) { deferredInstallPrompt.prompt(); const choice = await deferredInstallPrompt.userChoice; deferredInstallPrompt = null; if (choice.outcome === "accepted") { showAlert("Customer App shortcut mobile home screen par save ho gaya.", "success"); return; } }
       if (/iphone|ipad|ipod/i.test(navigator.userAgent)) { showAlert("iPhone mein: Share button dabaye -> Add to Home Screen -> Add.", "info"); return; }
       const blob = new Blob([`[InternetShortcut]\r\nURL=${targetUrl}\r\n`], { type: "text/plain;charset=utf-8" });
       const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `Soumya-Print-Kiosk-${shopId}.url`; a.click(); URL.revokeObjectURL(a.href);
@@ -579,380 +864,102 @@
     async function callBackend(payload) {
       const res = await fetch(API_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(payload) });
       const data = await res.json();
-      if (data && data.code === "UNAUTHORIZED") {
-        logoutShop();
-        showAlert("Admin session expire ho gaya. Dobara login karein.", "error");
-      }
+      if (data && data.code === "UNAUTHORIZED") { logoutShop(); showAlert("Admin session expire ho gaya. Dobara login karein.", "error"); }
       return data;
     }
 
     function switchAdminSubTab(sub) {
       const isSettings = sub === "settings";
-      document.getElementById("admin-sub-jobs").classList.toggle("hidden", isSettings);
-      document.getElementById("admin-sub-settings").classList.toggle("hidden", !isSettings);
+      document.getElementById("admin-sub-jobs").classList.toggle("hidden", isSettings); document.getElementById("admin-sub-settings").classList.toggle("hidden", !isSettings);
       document.getElementById("adminSubJobsBtn").className = !isSettings ? "touch-btn px-5 py-2.5 rounded-2xl text-sm font-bold bg-slate-900 text-white" : "touch-btn px-5 py-2.5 rounded-2xl text-sm font-bold bg-white border border-slate-200 text-slate-700";
       document.getElementById("adminSubSettingsBtn").className = isSettings ? "touch-btn px-5 py-2.5 rounded-2xl text-sm font-bold bg-slate-900 text-white" : "touch-btn px-5 py-2.5 rounded-2xl text-sm font-bold bg-white border border-slate-200 text-slate-700";
     }
 
     function applySettingsToUI() {
-      document.getElementById("lblBwRate").textContent = shopSettings.bw_rate;
-      document.getElementById("lblColorRate").textContent = shopSettings.color_rate;
-      document.getElementById("lblLegalExtra").textContent = shopSettings.legal_extra;
-      document.getElementById("lblDoubleDisc").textContent = shopSettings.double_discount_pct;
-      document.getElementById("cfgPhonePeUpi").value = shopSettings.phonepe_upi || DEFAULT_UPI_ID;
-      document.getElementById("cfgBwRate").value = shopSettings.bw_rate;
-      document.getElementById("cfgColorRate").value = shopSettings.color_rate;
-      document.getElementById("cfgLegalExtra").value = shopSettings.legal_extra;
-      document.getElementById("cfgDoubleDisc").value = shopSettings.double_discount_pct;
-      recalcPrice();
+      document.getElementById("lblBwRate").textContent = shopSettings.bw_rate; document.getElementById("lblColorRate").textContent = shopSettings.color_rate;
+      document.getElementById("lblLegalExtra").textContent = shopSettings.legal_extra; document.getElementById("lblDoubleDisc").textContent = shopSettings.double_discount_pct;
+      document.getElementById("cfgPhonePeUpi").value = shopSettings.phonepe_upi || DEFAULT_UPI_ID; document.getElementById("cfgBwRate").value = shopSettings.bw_rate;
+      document.getElementById("cfgColorRate").value = shopSettings.color_rate; document.getElementById("cfgLegalExtra").value = shopSettings.legal_extra;
+      document.getElementById("cfgDoubleDisc").value = shopSettings.double_discount_pct; recalcPrice();
     }
 
     async function loadSettingsForShop(shopId) {
       const cleanId = String(shopId || "").trim().toUpperCase(); if (!cleanId) return;
-      const cached = localStorage.getItem(`soumya_settings_${cleanId}`);
-      if (cached) { shopSettings = { ...shopSettings, ...JSON.parse(cached) }; applySettingsToUI(); }
-      try {
-        const res = await callBackend({ action: "GET_SETTINGS", shop_id: cleanId });
-        const data = res.settings || res.pricing;
-        if (res.success && data) { shopSettings = { ...shopSettings, ...data }; localStorage.setItem(`soumya_settings_${cleanId}`, JSON.stringify(shopSettings)); applySettingsToUI(); }
-      } catch (_) {}
+      const cached = localStorage.getItem(`soumya_settings_${cleanId}`); if (cached) { shopSettings = { ...shopSettings, ...JSON.parse(cached) }; applySettingsToUI(); }
+      try { const res = await callBackend({ action: "GET_SETTINGS", shop_id: cleanId }); const data = res.settings || res.pricing; if (res.success && data) { shopSettings = { ...shopSettings, ...data }; localStorage.setItem(`soumya_settings_${cleanId}`, JSON.stringify(shopSettings)); applySettingsToUI(); } } catch (_) {}
     }
 
     async function saveSettingsTab(e) {
       e.preventDefault(); if (!hasValidAdminSession_()) return;
       const btn = document.getElementById("saveSettingsBtn"); btn.disabled = true; btn.textContent = "Saving...";
-      const next = {
-        phonepe_upi: document.getElementById("cfgPhonePeUpi").value.trim() || DEFAULT_UPI_ID,
-        bw_rate: Math.max(0, Number(document.getElementById("cfgBwRate").value) || 0),
-        color_rate: Math.max(0, Number(document.getElementById("cfgColorRate").value) || 0),
-        legal_extra: Math.max(0, Number(document.getElementById("cfgLegalExtra").value) || 0),
-        double_discount_pct: Math.min(90, Math.max(0, Number(document.getElementById("cfgDoubleDisc").value) || 0))
-      };
-      try {
-        const res = await callBackend({ action: "SAVE_SETTINGS", shop_id: currentShop.shop_id, session_token: currentShop.session_token, ...next });
-        if (res.success) {
-          shopSettings = next;
-          localStorage.setItem(`soumya_settings_${currentShop.shop_id}`, JSON.stringify(shopSettings));
-          applySettingsToUI();
-          showAlert("Settings saved.", "success");
-        } else showAlert(res.error || "Save failed.", "error");
-      } catch (err) {
-        showAlert("Backend error: " + err.message, "error");
-      } finally { btn.disabled = false; btn.textContent = "Save Settings"; }
+      const next = { phonepe_upi: document.getElementById("cfgPhonePeUpi").value.trim() || DEFAULT_UPI_ID, bw_rate: Math.max(0, Number(document.getElementById("cfgBwRate").value) || 0), color_rate: Math.max(0, Number(document.getElementById("cfgColorRate").value) || 0), legal_extra: Math.max(0, Number(document.getElementById("cfgLegalExtra").value) || 0), double_discount_pct: Math.min(90, Math.max(0, Number(document.getElementById("cfgDoubleDisc").value) || 0)) };
+      try { const res = await callBackend({ action: "SAVE_SETTINGS", shop_id: currentShop.shop_id, session_token: currentShop.session_token, ...next }); if (res.success) { shopSettings = next; localStorage.setItem(`soumya_settings_${currentShop.shop_id}`, JSON.stringify(shopSettings)); applySettingsToUI(); showAlert("Settings saved.", "success"); } else showAlert(res.error || "Save failed.", "error"); }
+      catch (err) { showAlert("Backend error: " + err.message, "error"); } finally { btn.disabled = false; btn.textContent = "Save Settings"; }
     }
 
     function openCustomerPaymentModal() {
       const shopId = (document.getElementById("custShopId").value || currentShop?.shop_id || "").trim().toUpperCase();
-      if (!shopId) return showAlert("Enter a valid Shop ID first.", "error");
-      if (!docState.valid) return showAlert("Please upload a document first.", "error");
-      document.getElementById("payModalAmount").textContent = Number(document.getElementById("totalPrice").textContent) || 0;
-      selectCustomerPayMode("CASH");
-      document.getElementById("customerPayModal").classList.remove("hidden");
+      if (!shopId) return showAlert("Enter a valid Shop ID first.", "error"); if (!docState.valid) return showAlert("Please upload a document first.", "error");
+      document.getElementById("payModalAmount").textContent = Number(document.getElementById("totalPrice").textContent) || 0; selectCustomerPayMode("CASH"); document.getElementById("customerPayModal").classList.remove("hidden");
     }
     function closeCustomerPayModal() { document.getElementById("customerPayModal").classList.add("hidden"); }
-
     function selectCustomerPayMode(mode) {
       selectedPayMode = mode; const isPhonePe = mode === "PHONEPE";
       document.getElementById("payModeCashBtn").className = !isPhonePe ? "touch-btn rounded-2xl border-2 border-emerald-600 bg-emerald-50 text-emerald-800 font-bold text-sm" : "touch-btn rounded-2xl border border-slate-200 text-slate-700 font-bold text-sm";
       document.getElementById("payModePhonePeBtn").className = isPhonePe ? "touch-btn rounded-2xl border-2 border-indigo-600 bg-indigo-50 text-indigo-800 font-bold text-sm" : "touch-btn rounded-2xl border border-slate-200 text-slate-700 font-bold text-sm";
-      document.getElementById("cashPayPanel").classList.toggle("hidden", isPhonePe);
-      document.getElementById("phonePePayPanel").classList.toggle("hidden", !isPhonePe);
+      document.getElementById("cashPayPanel").classList.toggle("hidden", isPhonePe); document.getElementById("phonePePayPanel").classList.toggle("hidden", !isPhonePe);
       if (isPhonePe) {
-        const upi = shopSettings.phonepe_upi || DEFAULT_UPI_ID;
-        const amount = Number(document.getElementById("totalPrice").textContent) || 0;
+        const upi = shopSettings.phonepe_upi || DEFAULT_UPI_ID; const amount = Number(document.getElementById("totalPrice").textContent) || 0;
         const shopId = (document.getElementById("custShopId").value || "SHOP").trim().toUpperCase();
         const upiUrl = `upi://pay?pa=${encodeURIComponent(upi)}&pn=${encodeURIComponent("Soumya Print Kiosk")}&am=${encodeURIComponent(amount)}&cu=INR&tn=${encodeURIComponent(shopId)}`;
-        document.getElementById("phonePeUpiLabel").textContent = upi;
-        document.getElementById("phonePeBtnAmt").textContent = amount;
-        document.getElementById("phonePeIntentLink").href = upiUrl;
-        const qrBox = document.getElementById("phonePeQrBox"); qrBox.innerHTML = "";
-        new QRCode(qrBox, { text: upiUrl, width: 150, height: 150 });
+        document.getElementById("phonePeUpiLabel").textContent = upi; document.getElementById("phonePeBtnAmt").textContent = amount; document.getElementById("phonePeIntentLink").href = upiUrl;
+        const qrBox = document.getElementById("phonePeQrBox"); qrBox.innerHTML = ""; new QRCode(qrBox, { text: upiUrl, width: 150, height: 150 });
       }
     }
-
     function clearDateFilter() { document.getElementById("reportFromDate").value = ""; document.getElementById("reportToDate").value = ""; renderDaywiseHisab(); }
-
     function renderDaywiseHisab() {
-      const fromD = document.getElementById("reportFromDate").value; const toD = document.getElementById("reportToDate").value;
-      const map = new Map(); let sumJobs = 0, sumPages = 0, sumCash = 0, sumPhonePe = 0, sumTotal = 0;
-      jobsCache.forEach(j => {
-        if (j.status === "DISAPPROVED" || j.status === "CANCELLED") return;
-        const day = String(j.created_at || "").slice(0, 10) || "Today";
-        if (fromD && day < fromD) return; if (toD && day > toD) return;
-        if (!map.has(day)) map.set(day, { day, jobs: 0, pages: 0, cash: 0, phonepe: 0, total: 0 });
-        const row = map.get(day); const amt = Number(j.amount) || 0; const pgs = (Number(j.pages) || 1) * (Number(j.copies) || 1);
-        row.jobs += 1; row.pages += pgs;
-        if (String(j.payment_mode || "CASH").toUpperCase() === "PHONEPE") { row.phonepe += amt; sumPhonePe += amt; }
-        else { row.cash += amt; sumCash += amt; }
-        row.total += amt; sumJobs += 1; sumPages += pgs; sumTotal += amt;
-      });
-      document.getElementById("repJobsCount").textContent = sumJobs; document.getElementById("repPagesCount").textContent = sumPages;
-      document.getElementById("repModeSplit").textContent = `₹${sumCash} / ₹${sumPhonePe}`; document.getElementById("repTotalAmt").textContent = `₹${sumTotal}`;
+      const fromD = document.getElementById("reportFromDate").value; const toD = document.getElementById("reportToDate").value; const map = new Map(); let sumJobs = 0, sumPages = 0, sumCash = 0, sumPhonePe = 0, sumTotal = 0;
+      jobsCache.forEach(j => { if (j.status === "DISAPPROVED" || j.status === "CANCELLED") return; const day = String(j.created_at || "").slice(0, 10) || "Today"; if (fromD && day < fromD) return; if (toD && day > toD) return; if (!map.has(day)) map.set(day, { day, jobs: 0, pages: 0, cash: 0, phonepe: 0, total: 0 }); const row = map.get(day); const amt = Number(j.amount) || 0; const pgs = (Number(j.pages) || 1) * (Number(j.copies) || 1); row.jobs += 1; row.pages += pgs; if (String(j.payment_mode || "CASH").toUpperCase() === "PHONEPE") { row.phonepe += amt; sumPhonePe += amt; } else { row.cash += amt; sumCash += amt; } row.total += amt; sumJobs += 1; sumPages += pgs; sumTotal += amt; });
+      document.getElementById("repJobsCount").textContent = sumJobs; document.getElementById("repPagesCount").textContent = sumPages; document.getElementById("repModeSplit").textContent = `₹${sumCash} / ₹${sumPhonePe}`; document.getElementById("repTotalAmt").textContent = `₹${sumTotal}`;
       const tbody = document.getElementById("daywiseHisabBody"); const list = Array.from(map.values()).sort((a, b) => b.day.localeCompare(a.day));
       if (!list.length) { tbody.innerHTML = `<tr><td colspan="6" class="py-4 text-center text-slate-400">No xerox records for selected date.</td></tr>`; return; }
       tbody.innerHTML = list.map(r => `<tr><td class="py-2.5 pr-3 font-mono font-semibold">${r.day}</td><td class="py-2.5 pr-3">${r.jobs}</td><td class="py-2.5 pr-3">${r.pages}</td><td class="py-2.5 pr-3">₹${r.cash}</td><td class="py-2.5 pr-3">₹${r.phonepe}</td><td class="py-2.5 text-right font-bold">₹${r.total}</td></tr>`).join("");
     }
-
-    function recalcPrice() {
-      const copies = Math.max(1, Number(document.getElementById("copiesInput").value) || 1);
-      const effectivePages = docState.pages ? parsePageRange(document.getElementById("pageRangeInput").value, docState.pages) : 0;
-      let rate = printOpts.color === "COLOR" ? shopSettings.color_rate : shopSettings.bw_rate;
-      if (printOpts.paper === "LEGAL") rate += shopSettings.legal_extra;
-      let subtotal = effectivePages * rate * copies;
-      if (printOpts.sides === "DOUBLE") subtotal = Math.ceil(subtotal * (1 - shopSettings.double_discount_pct / 100));
-      document.getElementById("summaryPages").textContent = effectivePages; document.getElementById("totalPrice").textContent = subtotal;
-    }
-
+    function setOption(group, val) { printOpts[group] = val; const map = { color: ["BW", "COLOR"], paper: ["A4", "LEGAL"], sides: ["SINGLE", "DOUBLE"] }; map[group].forEach(item => { document.getElementById(`opt-${group}-${item}`).className = item === val ? "touch-btn rounded-2xl border-2 border-indigo-600 bg-indigo-50 text-indigo-700 font-bold text-xs" : "touch-btn rounded-2xl border border-slate-200 font-bold text-xs"; }); if (group === "color" && val === "BW") setScanMode("SHARP_BW"); recalcPrice(); }
+    function parsePageRange(rangeStr, totalPages) { const clean = (rangeStr || "ALL").trim().toUpperCase(); if (!clean || clean === "ALL") return totalPages; const pages = new Set(); clean.split(",").forEach(part => { const p = part.trim(); if (p.includes("-")) { const [a, b] = p.split("-").map(Number); if (a && b && a <= b) for (let i = Math.max(1, a); i <= Math.min(totalPages, b); i++) pages.add(i); } else { const n = Number(p); if (n >= 1 && n <= totalPages) pages.add(n); } }); return pages.size || totalPages; }
+    function recalcPrice() { const copies = Math.max(1, Number(document.getElementById("copiesInput").value) || 1); const effectivePages = docState.pages ? parsePageRange(document.getElementById("pageRangeInput").value, docState.pages) : 0; let rate = printOpts.color === "COLOR" ? shopSettings.color_rate : shopSettings.bw_rate; if (printOpts.paper === "LEGAL") rate += shopSettings.legal_extra; let subtotal = effectivePages * rate * copies; if (printOpts.sides === "DOUBLE") subtotal = Math.ceil(subtotal * (1 - shopSettings.double_discount_pct / 100)); document.getElementById("summaryPages").textContent = effectivePages; document.getElementById("totalPrice").textContent = subtotal; }
     function startAdminAutoSync() { stopAdminAutoSync(); if (!hasValidAdminSession_()) return; adminSyncTimer = setInterval(() => { if (!document.getElementById("view-admin").classList.contains("hidden")) loadJobs(true); }, 5000); }
     function stopAdminAutoSync() { if (adminSyncTimer) { clearInterval(adminSyncTimer); adminSyncTimer = null; } }
-    function updatePrinterStatusLine() {
-      const el = document.getElementById("printerStatusLine"); if (!el) return;
-      if (!detectedPrinters.length) { el.className = "text-xs font-semibold text-rose-600 mt-1"; el.textContent = "Printer status: No printer connected"; }
-      else { el.className = "text-xs font-semibold text-emerald-700 mt-1"; el.textContent = `Default printer: ${defaultPrinterName} (${detectedPrinters.length} connected)`; }
-    }
-    async function detectPcPrinters(showToastOnEmpty = false) {
-      try {
-        const res = await fetch(`${PRINT_AGENT_URL}/printers`, { cache: "no-store" }); const data = await res.json();
-        if (!data.success || !Array.isArray(data.printers) || !data.printers.length) { detectedPrinters = []; defaultPrinterName = ""; updatePrinterStatusLine(); if (showToastOnEmpty) showAlert("No printer connected", "error"); return []; }
-        detectedPrinters = data.printers; defaultPrinterName = data.defaultPrinter || data.printers[0].name; updatePrinterStatusLine(); return detectedPrinters;
-      } catch (_) { detectedPrinters = []; defaultPrinterName = ""; updatePrinterStatusLine(); if (showToastOnEmpty) showAlert("No printer connected", "error"); return []; }
-    }
-    function setPrintProgress(visible, pct = 0, text = "") {
-      const box = document.getElementById("printProgressBox"); if (!box) return;
-      box.classList.toggle("hidden", !visible); document.getElementById("printProgressBar").style.width = `${pct}%`;
-      document.getElementById("printProgressPct").textContent = `${pct}%`; if (text) document.getElementById("printProgressText").textContent = text;
-    }
-    function syncSubmitButtonState() {
-      const isLocked = currentShop ? (currentShop.plan_status === "TRIAL" && Number(currentShop.jobs_used) >= Number(currentShop.job_limit)) || currentShop.plan_status === "EXPIRED" : false;
-      const btn = document.getElementById("submitJobBtn"); const canSubmit = !isLocked && docState.valid;
-      btn.disabled = !canSubmit; btn.classList.toggle("opacity-50", !canSubmit);
-    }
-    function resetCustomerFormAfterSubmit() {
-      rawPageCanvases = []; cleanPageDataUrls = []; docState = { fileName: "", pages: 0, valid: false };
-      ["custName", "galleryInput", "fileInput", "phonePeUtrInput"].forEach(id => (document.getElementById(id).value = ""));
-      document.getElementById("copiesInput").value = "1"; document.getElementById("pageRangeInput").value = "ALL";
-      document.getElementById("twoSideIdToggle").checked = false;
-      document.getElementById("progressWrap").classList.add("hidden"); document.getElementById("metaFileName").classList.add("hidden");
-      document.getElementById("metaPages").textContent = ""; document.getElementById("downloadPdfBtn").disabled = true;
-      document.getElementById("cropBtn").disabled = true;
-      document.getElementById("previewContainer").innerHTML = "Upload multiple photos/PDF to crop, merge 2-side ID &amp; auto-clean.";
-      recalcPrice(); syncSubmitButtonState();
-    }
-    function showAlert(msg, type = "info") {
-      const box = document.getElementById("alertBox"); const inner = document.getElementById("alertInner");
-      const styles = { info: "bg-indigo-50 border-indigo-200 text-indigo-900", success: "bg-emerald-50 border-emerald-200 text-emerald-900", error: "bg-rose-50 border-rose-200 text-rose-900" };
-      inner.className = `p-3 rounded-2xl border text-xs sm:text-sm font-medium flex items-center justify-between gap-3 ${styles[type] || styles.info}`;
-      document.getElementById("alertMessage").textContent = msg; box.classList.remove("hidden");
-    }
+    function updatePrinterStatusLine() { const el = document.getElementById("printerStatusLine"); if (!el) return; if (!detectedPrinters.length) { el.className = "text-xs font-semibold text-rose-600 mt-1"; el.textContent = "Printer status: No printer connected"; } else { el.className = "text-xs font-semibold text-emerald-700 mt-1"; el.textContent = `Default printer: ${defaultPrinterName} (${detectedPrinters.length} connected)`; } }
+    async function detectPcPrinters(showToastOnEmpty = false) { try { const res = await fetch(`${PRINT_AGENT_URL}/printers`, { cache: "no-store" }); const data = await res.json(); if (!data.success || !Array.isArray(data.printers) || !data.printers.length) { detectedPrinters = []; defaultPrinterName = ""; updatePrinterStatusLine(); if (showToastOnEmpty) showAlert("No printer connected", "error"); return []; } detectedPrinters = data.printers; defaultPrinterName = data.defaultPrinter || data.printers[0].name; updatePrinterStatusLine(); return detectedPrinters; } catch (_) { detectedPrinters = []; defaultPrinterName = ""; updatePrinterStatusLine(); if (showToastOnEmpty) showAlert("No printer connected", "error"); return []; } }
+    function setPrintProgress(visible, pct = 0, text = "") { const box = document.getElementById("printProgressBox"); if (!box) return; box.classList.toggle("hidden", !visible); document.getElementById("printProgressBar").style.width = `${pct}%`; document.getElementById("printProgressPct").textContent = `${pct}%`; if (text) document.getElementById("printProgressText").textContent = text; }
+    function syncSubmitButtonState() { const isLocked = currentShop ? (currentShop.plan_status === "TRIAL" && Number(currentShop.jobs_used) >= Number(currentShop.job_limit)) || currentShop.plan_status === "EXPIRED" : false; const btn = document.getElementById("submitJobBtn"); const canSubmit = !isLocked && docState.valid; btn.disabled = !canSubmit; btn.classList.toggle("opacity-50", !canSubmit); }
+    function showAlert(msg, type = "info") { const box = document.getElementById("alertBox"); const inner = document.getElementById("alertInner"); const styles = { info: "bg-indigo-50 border-indigo-200 text-indigo-900", success: "bg-emerald-50 border-emerald-200 text-emerald-900", error: "bg-rose-50 border-rose-200 text-rose-900" }; inner.className = `p-3 rounded-2xl border text-xs sm:text-sm font-medium flex items-center justify-between gap-3 ${styles[type] || styles.info}`; document.getElementById("alertMessage").textContent = msg; box.classList.remove("hidden"); }
     function hideAlert() { document.getElementById("alertBox").classList.add("hidden"); }
-
-    function switchTab(tab) {
-      if (tab === "admin" && !hasValidAdminSession_()) {
-        showAlert("Admin Counter sirf authenticated shopkeeper ke liye hai.", "error");
-        tab = isCustomerQrMode ? "customer" : "auth";
-      }
-      ["auth", "customer", "admin"].forEach(t => {
-        document.getElementById(`view-${t}`).classList.toggle("hidden", t !== tab);
-        const btn = document.getElementById(`tab-${t}`);
-        if (btn && !btn.classList.contains("hidden") && t !== "customer") {
-          btn.className = t === tab ? "px-3 py-2 rounded-xl text-xs font-semibold bg-indigo-600 text-white" : "px-3 py-2 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-white";
-        }
-      });
-      if (tab === "admin" && hasValidAdminSession_()) { renderAdminHeader(); renderCounterQr(); loadSettingsForShop(currentShop.shop_id); loadJobs(); startAdminAutoSync(); }
-      else stopAdminAutoSync();
-    }
-
-    function setAuthMode(mode) {
-      const isLogin = mode === "login";
-      document.getElementById("loginForm").classList.toggle("hidden", !isLogin); document.getElementById("registerForm").classList.toggle("hidden", isLogin);
-      document.getElementById("authModeLogin").className = isLogin ? "flex-1 py-2.5 rounded-xl text-sm font-semibold bg-white shadow-sm" : "flex-1 py-2.5 rounded-xl text-sm font-semibold text-slate-600";
-      document.getElementById("authModeRegister").className = !isLogin ? "flex-1 py-2.5 rounded-xl text-sm font-semibold bg-white shadow-sm" : "flex-1 py-2.5 rounded-xl text-sm font-semibold text-slate-600";
-    }
-    function renderAdminHeader() {
-      if (!currentShop) return;
-      document.getElementById("adminShopTitle").textContent = `${currentShop.shop_name} (${currentShop.shop_id})`;
-      document.getElementById("adminShopMeta").textContent = `Owner: ${currentShop.owner_name || "N/A"} • Phone: ${currentShop.phone || "N/A"} • Plan: ${currentShop.plan_status} (${currentShop.jobs_used}/${currentShop.job_limit} jobs)`;
-      updatePrinterStatusLine();
-    }
-    function updateShopUI() {
-      const badge = document.getElementById("shopBadge"); const logoutBtn = document.getElementById("logoutBtn");
-      const adminTab = document.getElementById("tab-admin"); const authTab = document.getElementById("tab-auth");
-      const upgradeBtn = document.getElementById("headerUpgradeBtn"); const lockBanner = document.getElementById("lockBanner");
-      if (!hasValidAdminSession_()) {
-        badge.classList.add("hidden"); logoutBtn.classList.add("hidden"); adminTab.classList.add("hidden");
-        upgradeBtn.classList.add("hidden"); authTab.classList.toggle("hidden", isCustomerQrMode);
-        lockBanner.classList.add("hidden"); syncSubmitButtonState(); return;
-      }
-      badge.classList.remove("hidden"); logoutBtn.classList.remove("hidden"); adminTab.classList.remove("hidden");
-      upgradeBtn.classList.remove("hidden"); authTab.classList.add("hidden");
-      document.getElementById("shopIdText").textContent = currentShop.shop_id; document.getElementById("planBadge").textContent = currentShop.plan_status;
-      document.getElementById("trialCounterText").textContent = `${currentShop.jobs_used}/${currentShop.job_limit} jobs`; document.getElementById("custShopId").value = currentShop.shop_id;
-      renderAdminHeader();
-      const isLocked = (currentShop.plan_status === "TRIAL" && Number(currentShop.jobs_used) >= Number(currentShop.job_limit)) || currentShop.plan_status === "EXPIRED";
-      lockBanner.classList.toggle("hidden", !isLocked); syncSubmitButtonState(); localStorage.setItem("soumya_kiosk_shop", JSON.stringify(currentShop));
-    }
-    async function handleRegister(e) {
-      e.preventDefault(); const btn = document.getElementById("registerBtn"); btn.disabled = true;
-      try {
-        const res = await callBackend({ action: "REGISTER_SHOP", shop_name: document.getElementById("regShopName").value.trim(), owner_name: document.getElementById("regOwnerName").value.trim(), phone: document.getElementById("regPhone").value.trim(), password: document.getElementById("regPassword").value });
-        if (!res.success) return showAlert(res.error || "Registration failed", "error");
-        currentShop = res.shop; updateShopUI(); showAlert(`Shop registered! ID: ${currentShop.shop_id}`, "success"); switchTab("admin");
-      } catch (err) { showAlert("Network error: " + err.message, "error"); } finally { btn.disabled = false; }
-    }
-    async function handleLogin(e) {
-      e.preventDefault(); const btn = document.getElementById("loginBtn"); btn.disabled = true;
-      try {
-        const res = await callBackend({ action: "LOGIN_SHOP", phone: document.getElementById("loginPhone").value.trim(), password: document.getElementById("loginPassword").value });
-        if (!res.success) return showAlert(res.error || "Login failed", "error");
-        currentShop = res.shop; updateShopUI(); showAlert(`Welcome back, ${currentShop.shop_name}!`, "success"); switchTab("admin");
-      } catch (err) { showAlert("Network error: " + err.message, "error"); } finally { btn.disabled = false; }
-    }
+    function switchTab(tab) { if (tab === "admin" && !hasValidAdminSession_()) { showAlert("Admin Counter sirf authenticated shopkeeper ke liye hai.", "error"); tab = isCustomerQrMode ? "customer" : "auth"; } ["auth", "customer", "admin"].forEach(t => { document.getElementById(`view-${t}`).classList.toggle("hidden", t !== tab); const btn = document.getElementById(`tab-${t}`); if (btn && !btn.classList.contains("hidden") && t !== "customer") btn.className = t === tab ? "px-3 py-2 rounded-xl text-xs font-semibold bg-indigo-600 text-white" : "px-3 py-2 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-white"; }); if (tab === "admin" && hasValidAdminSession_()) { renderAdminHeader(); renderCounterQr(); loadSettingsForShop(currentShop.shop_id); loadJobs(); startAdminAutoSync(); } else stopAdminAutoSync(); }
+    function setAuthMode(mode) { const isLogin = mode === "login"; document.getElementById("loginForm").classList.toggle("hidden", !isLogin); document.getElementById("registerForm").classList.toggle("hidden", isLogin); document.getElementById("authModeLogin").className = isLogin ? "flex-1 py-2.5 rounded-xl text-sm font-semibold bg-white shadow-sm" : "flex-1 py-2.5 rounded-xl text-sm font-semibold text-slate-600"; document.getElementById("authModeRegister").className = !isLogin ? "flex-1 py-2.5 rounded-xl text-sm font-semibold bg-white shadow-sm" : "flex-1 py-2.5 rounded-xl text-sm font-semibold text-slate-600"; }
+    function renderAdminHeader() { if (!currentShop) return; document.getElementById("adminShopTitle").textContent = `${currentShop.shop_name} (${currentShop.shop_id})`; document.getElementById("adminShopMeta").textContent = `Owner: ${currentShop.owner_name || "N/A"} • Phone: ${currentShop.phone || "N/A"} • Plan: ${currentShop.plan_status} (${currentShop.jobs_used}/${currentShop.job_limit} jobs)`; updatePrinterStatusLine(); }
+    function updateShopUI() { const badge = document.getElementById("shopBadge"); const logoutBtn = document.getElementById("logoutBtn"); const adminTab = document.getElementById("tab-admin"); const authTab = document.getElementById("tab-auth"); const upgradeBtn = document.getElementById("headerUpgradeBtn"); const lockBanner = document.getElementById("lockBanner"); if (!hasValidAdminSession_()) { badge.classList.add("hidden"); logoutBtn.classList.add("hidden"); adminTab.classList.add("hidden"); upgradeBtn.classList.add("hidden"); authTab.classList.toggle("hidden", isCustomerQrMode); lockBanner.classList.add("hidden"); syncSubmitButtonState(); return; } badge.classList.remove("hidden"); logoutBtn.classList.remove("hidden"); adminTab.classList.remove("hidden"); upgradeBtn.classList.remove("hidden"); authTab.classList.add("hidden"); document.getElementById("shopIdText").textContent = currentShop.shop_id; document.getElementById("planBadge").textContent = currentShop.plan_status; document.getElementById("trialCounterText").textContent = `${currentShop.jobs_used}/${currentShop.job_limit} jobs`; document.getElementById("custShopId").value = currentShop.shop_id; renderAdminHeader(); const isLocked = (currentShop.plan_status === "TRIAL" && Number(currentShop.jobs_used) >= Number(currentShop.job_limit)) || currentShop.plan_status === "EXPIRED"; lockBanner.classList.toggle("hidden", !isLocked); syncSubmitButtonState(); localStorage.setItem("soumya_kiosk_shop", JSON.stringify(currentShop)); }
+    async function handleRegister(e) { e.preventDefault(); const btn = document.getElementById("registerBtn"); btn.disabled = true; try { const res = await callBackend({ action: "REGISTER_SHOP", shop_name: document.getElementById("regShopName").value.trim(), owner_name: document.getElementById("regOwnerName").value.trim(), phone: document.getElementById("regPhone").value.trim(), password: document.getElementById("regPassword").value }); if (!res.success) return showAlert(res.error || "Registration failed", "error"); currentShop = res.shop; updateShopUI(); showAlert(`Shop registered! ID: ${currentShop.shop_id}`, "success"); switchTab("admin"); } catch (err) { showAlert("Network error: " + err.message, "error"); } finally { btn.disabled = false; } }
+    async function handleLogin(e) { e.preventDefault(); const btn = document.getElementById("loginBtn"); btn.disabled = true; try { const res = await callBackend({ action: "LOGIN_SHOP", phone: document.getElementById("loginPhone").value.trim(), password: document.getElementById("loginPassword").value }); if (!res.success) return showAlert(res.error || "Login failed", "error"); currentShop = res.shop; updateShopUI(); showAlert(`Welcome back, ${currentShop.shop_name}!`, "success"); switchTab("admin"); } catch (err) { showAlert("Network error: " + err.message, "error"); } finally { btn.disabled = false; } }
     function logoutShop() { stopAdminAutoSync(); currentShop = null; jobsCache = []; localStorage.removeItem("soumya_kiosk_shop"); updateShopUI(); setAuthMode("login"); switchTab(isCustomerQrMode ? "customer" : "auth"); }
     function openCustomerPortalForShop() { if (!currentShop) return; document.getElementById("custShopId").value = currentShop.shop_id; loadSettingsForShop(currentShop.shop_id); switchTab("customer"); }
-    function syncCustomerShop(shopId) {
-      const clean = (shopId || "").trim().toUpperCase(); document.getElementById("custShopId").value = clean; loadSettingsForShop(clean);
-      if (currentShop && currentShop.shop_id === clean) return;
-      callBackend({ action: "GET_SHOP_INFO", shop_id: clean }).then(res => { if (res.success && res.shop) { document.getElementById("lockBanner").classList.toggle("hidden", !res.shop.is_locked); document.getElementById("submitJobBtn").disabled = res.shop.is_locked || !docState.valid; } }).catch(() => {});
-    }
-    function setScanMode(mode) { scanMode = mode; ["DOC_SCAN", "BRIGHT_COLOR", "SHARP_BW"].forEach(m => { document.getElementById(`scan-${m}`).className = m === mode ? "py-2 rounded-xl border-2 border-indigo-600 bg-indigo-50 text-indigo-700 text-[11px] font-bold" : "py-2 rounded-xl border border-slate-200 text-[11px] font-bold"; }); processPagesForCleanPdf(); }
-    function setOption(group, val) { printOpts[group] = val; const map = { color: ["BW", "COLOR"], paper: ["A4", "LEGAL"], sides: ["SINGLE", "DOUBLE"] }; map[group].forEach(item => { document.getElementById(`opt-${group}-${item}`).className = item === val ? "touch-btn rounded-2xl border-2 border-indigo-600 bg-indigo-50 text-indigo-700 font-bold text-xs" : "touch-btn rounded-2xl border border-slate-200 font-bold text-xs"; }); if (group === "color" && val === "BW") setScanMode("SHARP_BW"); recalcPrice(); }
-    function parsePageRange(rangeStr, totalPages) {
-      const clean = (rangeStr || "ALL").trim().toUpperCase(); if (!clean || clean === "ALL") return totalPages;
-      const pages = new Set(); clean.split(",").forEach(part => { const p = part.trim(); if (p.includes("-")) { const [a, b] = p.split("-").map(Number); if (a && b && a <= b) for (let i = Math.max(1, a); i <= Math.min(totalPages, b); i++) pages.add(i); } else { const n = Number(p); if (n >= 1 && n <= totalPages) pages.add(n); } });
-      return pages.size || totalPages;
-    }
-    function enhanceCanvas_(srcCanvas, enabled, mode) {
-      const out = document.createElement("canvas"); const maxW = 1400; const scale = srcCanvas.width > maxW ? maxW / srcCanvas.width : 1;
-      out.width = Math.round(srcCanvas.width * scale); out.height = Math.round(srcCanvas.height * scale); const ctx = out.getContext("2d");
-      if (!enabled) { ctx.drawImage(srcCanvas, 0, 0, out.width, out.height); return out; }
-      if (mode === "SHARP_BW") ctx.filter = "grayscale(100%) contrast(185%) brightness(122%)"; else if (mode === "BRIGHT_COLOR") ctx.filter = "contrast(140%) brightness(118%) saturate(125%)"; else ctx.filter = "contrast(160%) brightness(120%) saturate(105%)";
-      ctx.drawImage(srcCanvas, 0, 0, out.width, out.height); ctx.filter = "none";
-      const imgData = ctx.getImageData(0, 0, out.width, out.height); const d = imgData.data;
-      for (let i = 0; i < d.length; i += 4) { const lum = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]; if (mode === "SHARP_BW") { const v = lum > 165 ? 255 : Math.max(0, (lum - 55) * 1.65); d[i] = d[i + 1] = d[i + 2] = v; } else if (lum > 215) { d[i] = d[i + 1] = d[i + 2] = 255; } }
-      ctx.putImageData(imgData, 0, 0); return out;
-    }
-    function buildTwoSideSheetCanvas_(items) {
-      const sheet = document.createElement("canvas"); sheet.width = 1654; sheet.height = 1169;
-      const ctx = sheet.getContext("2d"); ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, sheet.width, sheet.height);
-      const slots = [{ x: 60, y: 160, w: 730, h: 840 }, { x: 864, y: 160, w: 730, h: 840 }];
-      items.slice(0, 2).forEach((item, idx) => {
-        const img = new Image(); img.src = item.dataUrl; const slot = slots[idx];
-        const ratio = Math.min(slot.w / item.width, slot.h / item.height);
-        const dw = item.width * ratio; const dh = item.height * ratio;
-        ctx.drawImage(img, slot.x + (slot.w - dw) / 2, slot.y + (slot.h - dh) / 2, dw, dh);
-      });
-      return { dataUrl: sheet.toDataURL("image/jpeg", 0.92), width: sheet.width, height: sheet.height };
-    }
-    async function processPagesForCleanPdf() {
-      if (!rawPageCanvases.length) return;
-      const enabled = document.getElementById("aiCleanToggle").checked;
-      const twoSideId = document.getElementById("twoSideIdToggle")?.checked;
-      const cleaned = rawPageCanvases.map(rawCanvas => { const cleanCanvas = enhanceCanvas_(rawCanvas, enabled, scanMode); return { dataUrl: cleanCanvas.toDataURL("image/jpeg", 0.9), width: cleanCanvas.width, height: cleanCanvas.height }; });
-      if (twoSideId && cleaned.length >= 2) { cleanPageDataUrls = []; for (let i = 0; i < cleaned.length; i += 2) cleanPageDataUrls.push(buildTwoSideSheetCanvas_(cleaned.slice(i, i + 2))); docState.pages = cleanPageDataUrls.length; }
-      else { cleanPageDataUrls = cleaned; docState.pages = rawPageCanvases.length; }
-      const preview = document.getElementById("previewContainer"); preview.innerHTML = "";
-      const img = document.createElement("img"); img.src = cleanPageDataUrls[0].dataUrl; img.className = "max-h-52 rounded-xl shadow object-contain"; preview.appendChild(img);
-      document.getElementById("metaPages").textContent = `${docState.pages} pg`; document.getElementById("downloadPdfBtn").disabled = cleanPageDataUrls.length === 0; recalcPrice();
-    }
-    function downloadCleanPdf() {
-      if (!cleanPageDataUrls.length || !window.jspdf?.jsPDF) return;
-      const { jsPDF } = window.jspdf; const twoSideId = document.getElementById("twoSideIdToggle")?.checked;
-      const format = twoSideId ? "a4" : (printOpts.paper === "LEGAL" ? "legal" : "a4");
-      const orientation = twoSideId ? "landscape" : "portrait";
-      const pdf = new jsPDF({ unit: "pt", format, orientation });
-      cleanPageDataUrls.forEach((p, i) => { if (i > 0) pdf.addPage(format, orientation); const pw = pdf.internal.pageSize.getWidth(); const ph = pdf.internal.pageSize.getHeight(); const ratio = Math.min(pw / p.width, ph / p.height); pdf.addImage(p.dataUrl, "JPEG", (pw - p.width * ratio) / 2, (ph - p.height * ratio) / 2, p.width * ratio, p.height * ratio); });
-      pdf.save(`${(docState.fileName || "document").replace(/\.[^.]+$/, "")}-CLEAN.pdf`);
-    }
-    async function handleFileSelect(e) {
-      const files = Array.from(e.target.files || []); if (!files.length) return;
-      const allowed = ["application/pdf", "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "image/jpeg", "image/png"];
-      rawPageCanvases = []; let totalPages = 0;
-      for (const file of files) {
-        if (!allowed.includes(file.type) && !file.name.match(/\.(pdf|docx|jpg|jpeg|png)$/i)) { showAlert("Only PDF, DOCX, JPG, and PNG files are allowed.", "error"); continue; }
-        if (file.size > 25 * 1024 * 1024) { showAlert(`${file.name} exceeds 25 MB limit.`, "error"); continue; }
-        if (file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf")) {
-          const pdf = await pdfjsLib.getDocument({ data: await file.arrayBuffer() }).promise; const maxPages = Math.min(pdf.numPages, 25);
-          for (let p = 1; p <= maxPages; p++) { const page = await pdf.getPage(p); const viewport = page.getViewport({ scale: 1.5 }); const c = document.createElement("canvas"); c.width = viewport.width; c.height = viewport.height; await page.render({ canvasContext: c.getContext("2d"), viewport }).promise; rawPageCanvases.push(c); }
-          totalPages += pdf.numPages;
-        } else if (file.type.startsWith("image/") || file.name.match(/\.(jpg|jpeg|png)$/i)) {
-          const img = new Image(); img.src = URL.createObjectURL(file); await new Promise((res, rej) => { img.onload = res; img.onerror = rej; });
-          const c = document.createElement("canvas"); c.width = img.naturalWidth; c.height = img.naturalHeight; c.getContext("2d").drawImage(img, 0, 0); rawPageCanvases.push(c); totalPages += 1;
-        }
-      }
-      if (!rawPageCanvases.length) return;
-      const baseName = files[0].name.replace(/\.[^.]+$/, ""); docState = { fileName: `${baseName}-CLEAN.pdf`, pages: totalPages, valid: true };
-      document.getElementById("progressWrap").classList.remove("hidden"); await processPagesForCleanPdf(); document.getElementById("cropBtn").disabled = false;
-      const nameEl = document.getElementById("metaFileName"); nameEl.textContent = files.length > 1 ? `${files.length} files (${docState.fileName})` : docState.fileName; nameEl.classList.remove("hidden");
-      recalcPrice(); syncSubmitButtonState(); e.target.value = "";
-    }
-    async function confirmAndSubmitJob() {
-      const shopId = (document.getElementById("custShopId").value || currentShop?.shop_id || "").trim().toUpperCase(); if (!shopId || !docState.valid) return;
-      const copies = Math.max(1, Number(document.getElementById("copiesInput").value) || 1); const pages = Number(document.getElementById("summaryPages").textContent) || 1;
-      const amount = Number(document.getElementById("totalPrice").textContent) || 0; const payRef = selectedPayMode === "PHONEPE" ? document.getElementById("phonePeUtrInput").value.trim() : "";
-      const btn = document.getElementById("confirmPaySubmitBtn"); btn.disabled = true;
-      try {
-        const res = await callBackend({ action: "CREATE_JOB", shop_id: shopId, customer_name: document.getElementById("custName").value.trim() || "Walk-in", file_name: docState.fileName, pages, color: printOpts.color, paper: printOpts.paper, sides: printOpts.sides, copies, amount, payment_mode: selectedPayMode, payment_ref: payRef });
-        if (!res.success) { closeCustomerPayModal(); if (res.code === "TRIAL_EXPIRED" || res.code === "PLAN_EXPIRED") { document.getElementById("lockBanner").classList.remove("hidden"); openPaymentModal(); } showAlert(res.error || "Failed", "error"); syncSubmitButtonState(); return; }
-        closeCustomerPayModal(); document.getElementById("jobReceiptCard").classList.remove("hidden"); document.getElementById("receiptStatusBadge").textContent = res.status || "PAYMENT_PENDING";
-        document.getElementById("createdJobId").textContent = res.job_id; const qrBox = document.getElementById("jobQrBox"); qrBox.innerHTML = ""; new QRCode(qrBox, { text: `${shopId}:${res.job_id}`, width: 140, height: 140 });
-        if (currentShop && currentShop.shop_id === shopId) { currentShop.jobs_used = Number(currentShop.jobs_used) + 1; updateShopUI(); }
-        resetCustomerFormAfterSubmit(); showAlert(`Submitted successfully! Job ${res.job_id} (${selectedPayMode} • ₹${amount}).`, "success");
-      } catch (err) { showAlert("Network error: " + err.message, "error"); syncSubmitButtonState(); } finally { btn.disabled = false; }
-    }
+    function syncCustomerShop(shopId) { const clean = (shopId || "").trim().toUpperCase(); document.getElementById("custShopId").value = clean; loadSettingsForShop(clean); if (currentShop && currentShop.shop_id === clean) return; callBackend({ action: "GET_SHOP_INFO", shop_id: clean }).then(res => { if (res.success && res.shop) { document.getElementById("lockBanner").classList.toggle("hidden", !res.shop.is_locked); document.getElementById("submitJobBtn").disabled = res.shop.is_locked || !docState.valid; } }).catch(() => {}); }
+    async function confirmAndSubmitJob() { const shopId = (document.getElementById("custShopId").value || currentShop?.shop_id || "").trim().toUpperCase(); if (!shopId || !docState.valid) return; const copies = Math.max(1, Number(document.getElementById("copiesInput").value) || 1); const pages = Number(document.getElementById("summaryPages").textContent) || 1; const amount = Number(document.getElementById("totalPrice").textContent) || 0; const payRef = selectedPayMode === "PHONEPE" ? document.getElementById("phonePeUtrInput").value.trim() : ""; const btn = document.getElementById("confirmPaySubmitBtn"); btn.disabled = true; try { const res = await callBackend({ action: "CREATE_JOB", shop_id: shopId, customer_name: document.getElementById("custName").value.trim() || "Walk-in", file_name: docState.fileName, pages, color: printOpts.color, paper: printOpts.paper, sides: printOpts.sides, copies, amount, payment_mode: selectedPayMode, payment_ref: payRef }); if (!res.success) { closeCustomerPayModal(); if (res.code === "TRIAL_EXPIRED" || res.code === "PLAN_EXPIRED") { document.getElementById("lockBanner").classList.remove("hidden"); openPaymentModal(); } showAlert(res.error || "Failed", "error"); syncSubmitButtonState(); return; } closeCustomerPayModal(); document.getElementById("jobReceiptCard").classList.remove("hidden"); document.getElementById("receiptStatusBadge").textContent = res.status || "PAYMENT_PENDING"; document.getElementById("createdJobId").textContent = res.job_id; const qrBox = document.getElementById("jobQrBox"); qrBox.innerHTML = ""; new QRCode(qrBox, { text: `${shopId}:${res.job_id}`, width: 140, height: 140 }); if (currentShop && currentShop.shop_id === shopId) { currentShop.jobs_used = Number(currentShop.jobs_used) + 1; updateShopUI(); } resetCustomerFormAfterSubmit(); showAlert(`Submitted successfully! Job ${res.job_id} (${selectedPayMode} • ₹${amount}).`, "success"); } catch (err) { showAlert("Network error: " + err.message, "error"); syncSubmitButtonState(); } finally { btn.disabled = false; } }
     function renderCounterQr() { if (!currentShop) return; const url = `${window.location.origin}${window.location.pathname}?shop=${encodeURIComponent(currentShop.shop_id)}`; document.getElementById("counterQrUrl").textContent = url; const box = document.getElementById("counterQrBox"); box.innerHTML = ""; new QRCode(box, { text: url, width: 180, height: 180 }); }
     function downloadCounterQr() { const canvas = document.querySelector("#counterQrBox canvas"); if (!canvas) return; const a = document.createElement("a"); a.href = canvas.toDataURL("image/png"); a.download = `${currentShop?.shop_id || "kiosk"}-qr.png`; a.click(); }
     function setFilter(filter) { currentFilter = filter; document.querySelectorAll(".filter-btn").forEach(btn => { btn.className = btn.dataset.filter === filter ? "filter-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-900 text-white" : "filter-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700"; }); renderJobsTable(); }
-    async function loadJobs(silent = false) {
-      if (!hasValidAdminSession_() || isSyncingJobs) return; isSyncingJobs = true;
-      try { if (!silent) await detectPcPrinters(false); const res = await callBackend({ action: "GET_JOBS", shop_id: currentShop.shop_id, session_token: currentShop.session_token }); if (res.success) { jobsCache = res.jobs || []; updateKPIs(); renderDaywiseHisab(); renderJobsTable(); document.getElementById("liveSyncStatus").textContent = `Live sync: every 5 sec • Last: ${new Date().toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", second: "2-digit" })}`; } }
-      catch (err) { if (!silent) showAlert("Failed to load jobs: " + err.message, "error"); } finally { isSyncingJobs = false; }
-    }
+    async function loadJobs(silent = false) { if (!hasValidAdminSession_() || isSyncingJobs) return; isSyncingJobs = true; try { if (!silent) await detectPcPrinters(false); const res = await callBackend({ action: "GET_JOBS", shop_id: currentShop.shop_id, session_token: currentShop.session_token }); if (res.success) { jobsCache = res.jobs || []; updateKPIs(); renderDaywiseHisab(); renderJobsTable(); document.getElementById("liveSyncStatus").textContent = `Live sync: every 5 sec • Last: ${new Date().toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", second: "2-digit" })}`; } } catch (err) { if (!silent) showAlert("Failed to load jobs: " + err.message, "error"); } finally { isSyncingJobs = false; } }
     function updateKPIs() { const c = s => jobsCache.filter(j => j.status === s).length; document.getElementById("kpiTotal").textContent = jobsCache.length; document.getElementById("kpiPending").textContent = c("PAYMENT_PENDING") + c("PHONEPE_PENDING"); document.getElementById("kpiApproved").textContent = c("APPROVED"); document.getElementById("kpiPrinting").textContent = c("PRINTING"); document.getElementById("kpiCompleted").textContent = c("COMPLETED"); document.getElementById("kpiDisapproved").textContent = c("DISAPPROVED"); }
-    function renderJobsTable() {
-      const q = (document.getElementById("searchJobs").value || "").toLowerCase(); const rows = jobsCache.filter(j => (currentFilter === "ALL" || j.status === currentFilter) && (!q || String(j.job_id).toLowerCase().includes(q) || String(j.file_name).toLowerCase().includes(q)));
-      const tbody = document.getElementById("jobsTableBody"); if (!rows.length) { tbody.innerHTML = `<tr><td colspan="5" class="py-8 text-center text-slate-400">No print jobs found.</td></tr>`; return; }
-      tbody.innerHTML = rows.map(j => {
-        let printerSelect = ""; let activePrinter = j.printer_name || defaultPrinterName || "No printer connected";
-        if (!detectedPrinters.length) printerSelect = `<div class="text-[11px] font-semibold text-rose-600 mt-1">No printer connected</div>`;
-        else { const selected = detectedPrinters.some(p => p.name === j.printer_name) ? j.printer_name : defaultPrinterName; activePrinter = selected; printerSelect = `<select id="printer-select-${j.job_id}" onchange="assignPrinter('${j.job_id}', this.value)" class="mt-1.5 text-xs px-2 py-1 rounded-lg border border-slate-300 bg-slate-50">${detectedPrinters.map(p => `<option value="${p.name}" ${p.name === selected ? "selected" : ""}>${p.name}${p.isDefault ? " (Default)" : ""}</option>`).join("")}</select>`; }
-        let statusBadge = `<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-slate-100">${j.status}</span>`;
-        if (j.status === "PRINTING") statusBadge = `<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-indigo-100 text-indigo-800">PRINTING</span><div class="text-[11px] font-semibold text-indigo-700 mt-1">Printer: ${activePrinter}</div>`;
-        else if (j.status === "DISAPPROVED") statusBadge = `<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-rose-100 text-rose-800">DISAPPROVED</span>`;
-        const payTag = `<div class="text-[11px] font-semibold text-slate-500">${j.payment_mode || "CASH"}${j.payment_ref ? ` • ${j.payment_ref}` : ""}</div>`;
-        let actionButtons = (j.status === "PAYMENT_PENDING" || j.status === "PHONEPE_PENDING") ? `<button onclick="approveCashWithPrinter('${j.job_id}')" class="px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-semibold">Approve Payment</button><button onclick="changeStatus('${j.job_id}','DISAPPROVED')" class="px-2.5 py-1.5 rounded-lg bg-amber-100 text-amber-800 text-xs font-semibold">Disapprove</button>` : j.status === "APPROVED" ? `<button onclick="startPrintJob('${j.job_id}')" class="px-3 py-1.5 rounded-lg bg-indigo-600 text-white text-xs font-semibold">Start Print</button><button onclick="changeStatus('${j.job_id}','DISAPPROVED')" class="px-2.5 py-1.5 rounded-lg bg-amber-100 text-amber-800 text-xs font-semibold">Disapprove</button>` : j.status === "PRINTING" ? `<button onclick="changeStatus('${j.job_id}','COMPLETED')" class="px-3 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-semibold">Complete</button>` : `<span class="text-xs text-slate-500 font-semibold">${j.status}</span>`;
-        const deleteBtn = `<button onclick="deleteJobRow('${j.job_id}')" class="px-2.5 py-1.5 rounded-lg bg-rose-600 text-white text-xs font-semibold">Delete</button>`;
-        return `<tr><td class="py-3 pr-3 font-mono font-bold text-indigo-700">${j.job_id}</td><td class="py-3 pr-3"><div class="font-semibold text-slate-800">${j.file_name}</div><div class="text-xs text-slate-500">${j.pages}p • ${j.color} • ${j.paper} • ${j.sides} • x${j.copies}</div>${printerSelect}</td><td class="py-3 pr-3 font-semibold">₹${j.amount}${payTag}</td><td class="py-3 pr-3">${statusBadge}</td><td class="py-3 text-right space-x-1 whitespace-nowrap">${actionButtons} ${deleteBtn}</td></tr>`;
-      }).join("");
-    }
+    function renderJobsTable() { const q = (document.getElementById("searchJobs").value || "").toLowerCase(); const rows = jobsCache.filter(j => (currentFilter === "ALL" || j.status === currentFilter) && (!q || String(j.job_id).toLowerCase().includes(q) || String(j.file_name).toLowerCase().includes(q))); const tbody = document.getElementById("jobsTableBody"); if (!rows.length) { tbody.innerHTML = `<tr><td colspan="5" class="py-8 text-center text-slate-400">No print jobs found.</td></tr>`; return; } tbody.innerHTML = rows.map(j => { let printerSelect = ""; let activePrinter = j.printer_name || defaultPrinterName || "No printer connected"; if (!detectedPrinters.length) printerSelect = `<div class="text-[11px] font-semibold text-rose-600 mt-1">No printer connected</div>`; else { const selected = detectedPrinters.some(p => p.name === j.printer_name) ? j.printer_name : defaultPrinterName; activePrinter = selected; printerSelect = `<select id="printer-select-${j.job_id}" onchange="assignPrinter('${j.job_id}', this.value)" class="mt-1.5 text-xs px-2 py-1 rounded-lg border border-slate-300 bg-slate-50">${detectedPrinters.map(p => `<option value="${p.name}" ${p.name === selected ? "selected" : ""}>${p.name}${p.isDefault ? " (Default)" : ""}</option>`).join("")}</select>`; } let statusBadge = `<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-slate-100">${j.status}</span>`; if (j.status === "PRINTING") statusBadge = `<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-indigo-100 text-indigo-800">PRINTING</span><div class="text-[11px] font-semibold text-indigo-700 mt-1">Printer: ${activePrinter}</div>`; else if (j.status === "DISAPPROVED") statusBadge = `<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-rose-100 text-rose-800">DISAPPROVED</span>`; const payTag = `<div class="text-[11px] font-semibold text-slate-500">${j.payment_mode || "CASH"}${j.payment_ref ? ` • ${j.payment_ref}` : ""}</div>`; let actionButtons = (j.status === "PAYMENT_PENDING" || j.status === "PHONEPE_PENDING") ? `<button onclick="approveCashWithPrinter('${j.job_id}')" class="px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-semibold">Approve Payment</button><button onclick="changeStatus('${j.job_id}','DISAPPROVED')" class="px-2.5 py-1.5 rounded-lg bg-amber-100 text-amber-800 text-xs font-semibold">Disapprove</button>` : j.status === "APPROVED" ? `<button onclick="startPrintJob('${j.job_id}')" class="px-3 py-1.5 rounded-lg bg-indigo-600 text-white text-xs font-semibold">Start Print</button><button onclick="changeStatus('${j.job_id}','DISAPPROVED')" class="px-2.5 py-1.5 rounded-lg bg-amber-100 text-amber-800 text-xs font-semibold">Disapprove</button>` : j.status === "PRINTING" ? `<button onclick="changeStatus('${j.job_id}','COMPLETED')" class="px-3 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-semibold">Complete</button>` : `<span class="text-xs text-slate-500 font-semibold">${j.status}</span>`; const deleteBtn = `<button onclick="deleteJobRow('${j.job_id}')" class="px-2.5 py-1.5 rounded-lg bg-rose-600 text-white text-xs font-semibold">Delete</button>`; return `<tr><td class="py-3 pr-3 font-mono font-bold text-indigo-700">${j.job_id}</td><td class="py-3 pr-3"><div class="font-semibold text-slate-800">${j.file_name}</div><div class="text-xs text-slate-500">${j.pages}p • ${j.color} • ${j.paper} • ${j.sides} • x${j.copies}</div>${printerSelect}</td><td class="py-3 pr-3 font-semibold">₹${j.amount}${payTag}</td><td class="py-3 pr-3">${statusBadge}</td><td class="py-3 text-right space-x-1 whitespace-nowrap">${actionButtons} ${deleteBtn}</td></tr>`; }).join(""); }
     async function assignPrinter(jobId, printerName) { if (!hasValidAdminSession_()) return; const res = await callBackend({ action: "ASSIGN_PRINTER", shop_id: currentShop.shop_id, session_token: currentShop.session_token, job_id: jobId, printer_name: printerName }); if (res.success) { showAlert(`${jobId} assigned to ${printerName}`, "success"); loadJobs(); } }
     async function approveCashWithPrinter(jobId) { const printers = await detectPcPrinters(true); if (!printers.length) return; const job = jobsCache.find(x => x.job_id === jobId); await assignPrinter(jobId, job?.printer_name || defaultPrinterName || printers[0].name); await changeStatus(jobId, "APPROVED"); }
-    async function startPrintJob(jobId) {
-      const printers = await detectPcPrinters(true); if (!printers.length) return showAlert("No printer connected", "error");
-      const job = jobsCache.find(x => x.job_id === jobId); const chosenPrinter = (document.getElementById(`printer-select-${jobId}`)?.value) || job?.printer_name || defaultPrinterName || printers[0].name;
-      setPrintProgress(true, 15, `Connecting to ${chosenPrinter}...`); await assignPrinter(jobId, chosenPrinter); await changeStatus(jobId, "PRINTING");
-      setPrintProgress(true, 45, `Sending ${jobId} to ${chosenPrinter}...`);
-      try { const pRes = await fetch(`${PRINT_AGENT_URL}/print`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ jobId, printerName: chosenPrinter }) }); const pData = await pRes.json(); if (!pData.success) { setPrintProgress(false); await changeStatus(jobId, "APPROVED"); return showAlert("No printer connected", "error"); } } catch (_) { setPrintProgress(false); await changeStatus(jobId, "APPROVED"); return showAlert("No printer connected", "error"); }
-      setPrintProgress(true, 85, `Printing on ${chosenPrinter}...`); await new Promise(r => setTimeout(r, 900)); setPrintProgress(true, 100, `Completed on ${chosenPrinter}`); await changeStatus(jobId, "COMPLETED"); setTimeout(() => setPrintProgress(false), 1800);
-    }
+    async function startPrintJob(jobId) { const printers = await detectPcPrinters(true); if (!printers.length) return showAlert("No printer connected", "error"); const job = jobsCache.find(x => x.job_id === jobId); const chosenPrinter = (document.getElementById(`printer-select-${jobId}`)?.value) || job?.printer_name || defaultPrinterName || printers[0].name; setPrintProgress(true, 15, `Connecting to ${chosenPrinter}...`); await assignPrinter(jobId, chosenPrinter); await changeStatus(jobId, "PRINTING"); setPrintProgress(true, 45, `Sending ${jobId} to ${chosenPrinter}...`); try { const pRes = await fetch(`${PRINT_AGENT_URL}/print`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ jobId, printerName: chosenPrinter }) }); const pData = await pRes.json(); if (!pData.success) { setPrintProgress(false); await changeStatus(jobId, "APPROVED"); return showAlert("No printer connected", "error"); } } catch (_) { setPrintProgress(false); await changeStatus(jobId, "APPROVED"); return showAlert("No printer connected", "error"); } setPrintProgress(true, 85, `Printing on ${chosenPrinter}...`); await new Promise(r => setTimeout(r, 900)); setPrintProgress(true, 100, `Completed on ${chosenPrinter}`); await changeStatus(jobId, "COMPLETED"); setTimeout(() => setPrintProgress(false), 1800); }
     async function deleteJobRow(jobId) { if (!hasValidAdminSession_() || !confirm(`Delete job ${jobId}?`)) return; const res = await callBackend({ action: "DELETE_JOB", shop_id: currentShop.shop_id, session_token: currentShop.session_token, job_id: jobId }); if (!res.success) return showAlert(res.error || "Delete failed", "error"); showAlert(`${jobId} deleted.`, "success"); loadJobs(); }
     async function changeStatus(jobId, status) { if (!hasValidAdminSession_()) return; const res = await callBackend({ action: "UPDATE_JOB_STATUS", shop_id: currentShop.shop_id, session_token: currentShop.session_token, job_id: jobId, status }); if (!res.success) return showAlert(res.error || "Status update failed", "error"); showAlert(`${jobId} updated to ${status}`, "success"); loadJobs(); }
-    function openPaymentModal() {
-      const shopId = currentShop?.shop_id || document.getElementById("custShopId").value.trim().toUpperCase();
-      const amtInput = document.getElementById("payAmount"); if (!amtInput.value) amtInput.value = "999";
-      const box = document.getElementById("lastPaymentBox"); const saved = shopId ? localStorage.getItem(`soumya_last_payment_${shopId}`) : null;
-      if (saved) { const last = JSON.parse(saved); box.textContent = `Last request: ${last.payment_id} • ₹${last.amount} • UTR: ${last.utr_ref} • ${last.status}`; box.classList.remove("hidden"); } else box.classList.add("hidden");
-      document.getElementById("paymentModal").classList.remove("hidden");
-    }
+    function openPaymentModal() { const shopId = currentShop?.shop_id || document.getElementById("custShopId").value.trim().toUpperCase(); const amtInput = document.getElementById("payAmount"); if (!amtInput.value) amtInput.value = "999"; const box = document.getElementById("lastPaymentBox"); const saved = shopId ? localStorage.getItem(`soumya_last_payment_${shopId}`) : null; if (saved) { const last = JSON.parse(saved); box.textContent = `Last request: ${last.payment_id} • ₹${last.amount} • UTR: ${last.utr_ref} • ${last.status}`; box.classList.remove("hidden"); } else box.classList.add("hidden"); document.getElementById("paymentModal").classList.remove("hidden"); }
     function closePaymentModal() { document.getElementById("paymentModal").classList.add("hidden"); }
-    async function submitPaymentRequest(e) {
-      e.preventDefault(); const shopId = currentShop?.shop_id || document.getElementById("custShopId").value.trim().toUpperCase(); if (!shopId) return showAlert("Shop ID required", "error");
-      const amount = Number(document.getElementById("payAmount").value); const utrRef = document.getElementById("payUtr").value.trim();
-      const res = await callBackend({ action: "SUBMIT_PAYMENT_REQUEST", shop_id: shopId, amount, utr_ref: utrRef });
-      if (!res.success) return showAlert(res.error || "Request failed", "error");
-      localStorage.setItem(`soumya_last_payment_${shopId}`, JSON.stringify({ payment_id: res.payment_id, amount, utr_ref: utrRef, status: "PENDING_VERIFICATION" }));
-      document.getElementById("payUtr").value = ""; closePaymentModal(); showAlert(`${res.payment_id} (₹${amount}) submitted!`, "success");
-      if (!res.whatsapp_sent && res.whatsapp_url) window.open(res.whatsapp_url, "_blank", "noopener,noreferrer");
-    }
+    async function submitPaymentRequest(e) { e.preventDefault(); const shopId = currentShop?.shop_id || document.getElementById("custShopId").value.trim().toUpperCase(); if (!shopId) return showAlert("Shop ID required", "error"); const amount = Number(document.getElementById("payAmount").value); const utrRef = document.getElementById("payUtr").value.trim(); const res = await callBackend({ action: "SUBMIT_PAYMENT_REQUEST", shop_id: shopId, amount, utr_ref: utrRef }); if (!res.success) return showAlert(res.error || "Request failed", "error"); localStorage.setItem(`soumya_last_payment_${shopId}`, JSON.stringify({ payment_id: res.payment_id, amount, utr_ref: utrRef, status: "PENDING_VERIFICATION" })); document.getElementById("payUtr").value = ""; closePaymentModal(); showAlert(`${res.payment_id} (₹${amount}) submitted!`, "success"); if (!res.whatsapp_sent && res.whatsapp_url) window.open(res.whatsapp_url, "_blank", "noopener,noreferrer"); }
 
     (function init() {
       const qrShop = new URLSearchParams(window.location.search).get("shop");
