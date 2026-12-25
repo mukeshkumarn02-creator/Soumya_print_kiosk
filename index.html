@@ -1,637 +1,936 @@
-/**
- * Soumya Instant Print Kiosk V1 - Multi-Tenant SaaS Backend
- * Developer: Soumya Infotech
- */
-
-const SS = SpreadsheetApp.getActiveSpreadsheet();
-const DEVELOPER_WHATSAPP = "919776016457";
-
-function getOrCreateSheet_(name, headers) {
-  let sh = SS.getSheetByName(name);
-  if (!sh) {
-    sh = SS.insertSheet(name);
-    sh.appendRow(headers);
-  } else if (sh.getLastRow() === 0) {
-    sh.appendRow(headers);
-  }
-  return sh;
-}
-
-const SHOPS_SHEET = getOrCreateSheet_("Shops", [
-  "shop_id",
-  "shop_name",
-  "owner_name",
-  "phone",
-  "password_hash",
-  "plan_status",
-  "jobs_used",
-  "job_limit",
-  "created_at",
-  "expiry_date"
-]);
-
-const JOBS_SHEET = getOrCreateSheet_("Jobs", [
-  "job_id",
-  "shop_id",
-  "customer_name",
-  "file_name",
-  "pages",
-  "color",
-  "paper",
-  "sides",
-  "copies",
-  "amount",
-  "status",
-  "created_at",
-  "printer_name",
-  "payment_mode",
-  "payment_ref"
-]);
-
-const PAYMENTS_SHEET = getOrCreateSheet_("Payments", [
-  "payment_id",
-  "shop_id",
-  "amount",
-  "utr_ref",
-  "status",
-  "created_at"
-]);
-
-const PRICING_SHEET = getOrCreateSheet_("Pricing", [
-  "shop_id",
-  "bw_rate",
-  "color_rate",
-  "legal_extra",
-  "double_discount_pct",
-  "updated_at"
-]);
-
-const SETTINGS_SHEET = getOrCreateSheet_("Settings", [
-  "shop_id",
-  "phonepe_upi",
-  "bw_rate",
-  "color_rate",
-  "legal_extra",
-  "double_discount_pct",
-  "updated_at"
-]);
-
-function doPost(e) {
-  try {
-    if (!e || !e.postData || !e.postData.contents) {
-      return jsonResponse({ success: false, error: "Empty request body." });
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f172a" />
+  <link rel="manifest" href="manifest.json" />
+  <title>Soumya Instant Print Kiosk V1 — Soumya Infotech</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.1/cropper.min.css" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.1/cropper.min.js"></script>
+  <style>
+    body { background: #f1f5f9; color: #0f172a; font-family: system-ui, -apple-system, sans-serif; }
+    .touch-btn { min-height: 48px; }
+    .app-shell { max-width: 480px; margin: 0 auto; min-height: 100dvh; background: #f8fafc; box-shadow: 0 0 0 1px #e2e8f0; }
+    .safe-bottom { padding-bottom: calc(84px + env(safe-area-inset-bottom)); }
+    @media print {
+      .no-print { display: none !important; }
+      body { background: #fff; }
+      .app-shell { max-width: 100%; box-shadow: none; }
     }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
 
-    const data = JSON.parse(e.postData.contents);
-    const action = data.action;
+  <!-- Top Header -->
+  <header class="bg-slate-900 text-white border-b border-slate-800 sticky top-0 z-30 no-print">
+    <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-2xl bg-indigo-600 flex items-center justify-center font-bold text-base">S</div>
+        <div>
+          <h1 class="font-bold text-sm leading-tight">Soumya Print Kiosk</h1>
+          <p class="text-[11px] text-slate-400">Soumya Infotech</p>
+        </div>
+      </div>
 
-    switch (action) {
-      case "REGISTER_SHOP":
-        return jsonResponse(registerShop(data));
-      case "LOGIN_SHOP":
-        return jsonResponse(loginShop(data));
-      case "GET_SHOP_INFO":
-        return jsonResponse(getShopInfo(data.shop_id));
-      case "CREATE_JOB":
-        return jsonResponse(createJob(data));
-      case "GET_JOBS":
-        return jsonResponse(getJobs(data.shop_id));
-      case "UPDATE_JOB_STATUS":
-        return jsonResponse(updateJobStatus(data.shop_id, data.job_id, data.status));
-      case "ASSIGN_PRINTER":
-        return jsonResponse(assignPrinter(data.shop_id, data.job_id, data.printer_name));
-      case "DELETE_JOB":
-        return jsonResponse(deleteJob(data.shop_id, data.job_id));
-      case "SUBMIT_PAYMENT_REQUEST":
-        return jsonResponse(submitPaymentRequest(data));
-      case "GET_PRICING":
-        return jsonResponse(getPricing(data.shop_id));
-      case "SAVE_PRICING":
-        return jsonResponse(savePricing(data));
-      case "GET_SETTINGS":
-        return jsonResponse(getSettings(data.shop_id));
-      case "SAVE_SETTINGS":
-        return jsonResponse(saveSettings(data));
-      default:
-        return jsonResponse({ success: false, error: "Invalid action." });
-    }
-  } catch (err) {
-    return jsonResponse({ success: false, error: err.message });
-  }
-}
+      <div id="shopBadge" class="hidden sm:flex items-center gap-2 bg-slate-800 px-3 py-1.5 rounded-xl text-xs">
+        <span id="shopIdText" class="font-mono text-indigo-300 font-semibold"></span>
+        <span id="planBadge" class="px-2 py-0.5 rounded-full font-semibold bg-amber-500/20 text-amber-300">TRIAL</span>
+        <span id="trialCounterText" class="text-slate-300">0/10 jobs</span>
+      </div>
 
-function doGet(e) {
-  return jsonResponse({
-    status: "OK",
-    app: "Soumya Instant Print Kiosk API v1",
-    developer: "Soumya Infotech"
-  });
-}
+      <div class="flex items-center gap-1.5">
+        <button onclick="switchTab('auth')" id="tab-auth" class="px-3 py-2 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700">Shop Login</button>
+        <button onclick="switchTab('customer'); saveCustomerLauncher();" id="tab-customer" class="px-3 py-2 rounded-xl text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white">Customer App</button>
+        <button onclick="switchTab('admin')" id="tab-admin" class="hidden px-3 py-2 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700">Admin Counter</button>
+        <button onclick="openPaymentModal()" id="headerUpgradeBtn" class="hidden px-3 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white">Upgrade the plan</button>
+        <button onclick="logoutShop()" id="logoutBtn" class="hidden px-3 py-2 rounded-xl text-xs font-semibold bg-rose-600 hover:bg-rose-700">Logout</button>
+      </div>
+    </div>
+  </header>
 
-function normalizePhone_(phone) {
-  return String(phone || "").replace(/\s+/g, "").trim();
-}
+  <!-- Global Alert Banner -->
+  <div id="alertBox" class="hidden max-w-7xl w-full mx-auto px-4 mt-3 no-print">
+    <div id="alertInner" class="p-3 rounded-2xl border text-xs sm:text-sm font-medium flex items-center justify-between gap-3">
+      <span id="alertMessage"></span>
+      <button onclick="hideAlert()" class="text-xs underline">Close</button>
+    </div>
+  </div>
 
-function hashPassword_(password) {
-  return Utilities.base64Encode(
-    Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, String(password))
-  );
-}
+  <!-- Trial Expired / Plan Lock Banner -->
+  <div id="lockBanner" class="hidden max-w-7xl w-full mx-auto px-4 mt-3 no-print">
+    <div class="p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-900 flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <h2 class="font-bold text-sm sm:text-base">10-Job Free Trial Expired / Plan Locked</h2>
+        <p class="text-xs sm:text-sm text-rose-700">New print jobs are blocked until payment verification. Submit your UPI UTR below.</p>
+      </div>
+      <button onclick="openPaymentModal()" class="touch-btn px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm">
+        Upgrade the plan
+      </button>
+    </div>
+  </div>
 
-function registerShop(data) {
-  const lock = LockService.getScriptLock();
-  lock.waitLock(10000);
+  <!-- Main Content -->
+  <main class="flex-1 w-full mx-auto px-0 sm:px-4 sm:py-5 safe-bottom">
 
-  try {
-    const shop_name = String(data.shop_name || "").trim();
-    const owner_name = String(data.owner_name || "").trim();
-    const phone = normalizePhone_(data.phone);
-    const password = String(data.password || "");
+    <!-- VIEW 1: SHOPKEEPER REGISTER / LOGIN -->
+    <section id="view-auth" class="max-w-xl mx-auto px-4 py-4">
+      <div class="bg-white rounded-3xl shadow-sm border border-slate-200 p-6">
+        <div class="flex gap-2 mb-6 bg-slate-100 p-1 rounded-2xl">
+          <button onclick="setAuthMode('login')" id="authModeLogin" class="flex-1 py-2.5 rounded-xl text-sm font-semibold bg-white shadow-sm">Shop Login</button>
+          <button onclick="setAuthMode('register')" id="authModeRegister" class="flex-1 py-2.5 rounded-xl text-sm font-semibold text-slate-600">Register (10 Free Jobs)</button>
+        </div>
 
-    if (!shop_name || !phone || !password) {
-      return { success: false, error: "Shop name, mobile number, and password are required." };
-    }
+        <form id="loginForm" onsubmit="handleLogin(event)" class="space-y-4">
+          <div>
+            <label class="block text-sm font-medium mb-1">Mobile Number</label>
+            <input type="tel" id="loginPhone" required placeholder="9876543210" class="w-full px-4 py-3 rounded-2xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div>
+            <label class="block text-sm font-medium mb-1">Password</label>
+            <input type="password" id="loginPassword" required placeholder="••••••••" class="w-full px-4 py-3 rounded-2xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <button type="submit" id="loginBtn" class="w-full touch-btn rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold">Login to Admin Counter</button>
+        </form>
 
-    const rows = SHOPS_SHEET.getDataRange().getValues();
-    for (let i = 1; i < rows.length; i++) {
-      if (normalizePhone_(rows[i][3]) === phone) {
-        return { success: false, error: "This mobile number is already registered." };
-      }
-    }
+        <form id="registerForm" onsubmit="handleRegister(event)" class="space-y-4 hidden">
+          <div>
+            <label class="block text-sm font-medium mb-1">Shop Name</label>
+            <input type="text" id="regShopName" required placeholder="Swati Xerox & Print Kiosk" class="w-full px-4 py-3 rounded-2xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div>
+            <label class="block text-sm font-medium mb-1">Owner Name</label>
+            <input type="text" id="regOwnerName" required placeholder="Mukesh Kumar Nayak" class="w-full px-4 py-3 rounded-2xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div>
+            <label class="block text-sm font-medium mb-1">Mobile Number</label>
+            <input type="tel" id="regPhone" required placeholder="9876543210" class="w-full px-4 py-3 rounded-2xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div>
+            <label class="block text-sm font-medium mb-1">Create Password</label>
+            <input type="password" id="regPassword" required minlength="4" placeholder="Minimum 4 characters" class="w-full px-4 py-3 rounded-2xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <button type="submit" id="registerBtn" class="w-full touch-btn rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold">Create Shop & Start 10-Job Trial</button>
+        </form>
+      </div>
+    </section>
 
-    const shop_id = "SHP-" + (1000 + rows.length);
-    const now = new Date().toISOString();
-    const passHash = hashPassword_(password);
+    <!-- VIEW 2: MOBILE-APP STYLE CUSTOMER PORTAL -->
+    <section id="view-customer" class="hidden">
+      <div class="app-shell sm:rounded-[32px] overflow-hidden flex flex-col">
+        <div class="bg-gradient-to-r from-indigo-600 to-slate-900 text-white p-5 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <span class="text-[11px] uppercase tracking-wider bg-white/15 px-2.5 py-0.5 rounded-full">AI Scan + Print</span>
+              <h2 class="text-lg font-bold mt-1">Instant Print</h2>
+            </div>
+            <div class="flex items-center gap-2">
+              <button type="button" onclick="saveCustomerLauncher()" class="px-2.5 py-1.5 rounded-xl bg-emerald-500 text-slate-950 text-[11px] font-extrabold">
+                Save Shortcut
+              </button>
+              <div class="bg-white/10 rounded-2xl px-3 py-1.5 text-right">
+                <div class="text-[10px] text-indigo-200 uppercase">Shop ID</div>
+                <input type="text" id="custShopId" placeholder="SHP-1001" onchange="syncCustomerShop(this.value)" class="w-20 bg-transparent text-white font-mono text-xs font-bold text-right focus:outline-none" />
+              </div>
+            </div>
+          </div>
 
-    SHOPS_SHEET.appendRow([
-      shop_id,
-      shop_name,
-      owner_name,
-      phone,
-      passHash,
-      "TRIAL",
-      0,
-      10,
-      now,
-      ""
-    ]);
+          <div class="grid grid-cols-3 gap-2 text-center text-[11px] font-semibold">
+            <div class="bg-white/15 rounded-xl py-1.5">1. Upload</div>
+            <div class="bg-white/15 rounded-xl py-1.5">2. Crop &amp; Clean</div>
+            <div class="bg-white/15 rounded-xl py-1.5">3. Pay &amp; Submit</div>
+          </div>
+        </div>
 
-    return {
-      success: true,
-      shop: {
-        shop_id: shop_id,
-        shop_name: shop_name,
-        owner_name: owner_name,
-        phone: phone,
-        plan_status: "TRIAL",
-        jobs_used: 0,
-        job_limit: 10
-      }
-    };
-  } finally {
-    lock.releaseLock();
-  }
-}
+        <div class="p-4 space-y-4 flex-1">
+          <div class="bg-white rounded-3xl p-4 border border-slate-200 shadow-sm">
+            <label class="block text-xs font-bold uppercase text-slate-400 mb-1.5">Customer Name</label>
+            <input type="text" id="custName" placeholder="Walk-in Customer (Optional)" class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-50 border border-slate-200 text-sm" />
+          </div>
 
-function loginShop(data) {
-  const phone = normalizePhone_(data.phone);
-  const passHash = hashPassword_(data.password || "");
-  const rows = SHOPS_SHEET.getDataRange().getValues();
+          <input type="file" id="galleryInput" accept="image/jpeg,image/png,image/*" class="hidden" onchange="handleFileSelect(event)" />
+          <input type="file" id="fileInput" accept="application/pdf,.pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,.docx,image/jpeg,image/png,.jpg,.jpeg,.png" class="hidden" onchange="handleFileSelect(event)" />
 
-  for (let i = 1; i < rows.length; i++) {
-    if (normalizePhone_(rows[i][3]) === phone && String(rows[i][4]) === passHash) {
-      return {
-        success: true,
-        shop: {
-          shop_id: rows[i][0],
-          shop_name: rows[i][1],
-          owner_name: rows[i][2],
-          phone: rows[i][3],
-          plan_status: rows[i][5],
-          jobs_used: Number(rows[i][6]) || 0,
-          job_limit: Number(rows[i][7]) || 10
-        }
-      };
-    }
-  }
+          <div class="grid grid-cols-2 gap-3">
+            <button type="button" onclick="document.getElementById('galleryInput').click()" class="touch-btn rounded-3xl bg-indigo-600 hover:bg-indigo-700 text-white p-4 text-left shadow-sm">
+              <div class="text-sm font-bold">Gallery</div>
+              <div class="text-[11px] text-indigo-100 mt-0.5">Photos (JPG/PNG)</div>
+            </button>
+            <button type="button" onclick="document.getElementById('fileInput').click()" class="touch-btn rounded-3xl bg-white hover:bg-slate-50 border-2 border-slate-200 text-slate-800 p-4 text-left shadow-sm">
+              <div class="text-sm font-bold">Files</div>
+              <div class="text-[11px] text-slate-500 mt-0.5">PDF, DOCX, Images</div>
+            </button>
+          </div>
 
-  return { success: false, error: "Invalid mobile number or password." };
-}
+          <div class="bg-white rounded-3xl p-4 border border-indigo-200 shadow-sm space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <div class="text-xs font-bold uppercase text-indigo-600">AI Document Cleaner</div>
+                <div class="text-[11px] text-slate-500">Crop, fix dark / blurry scans &amp; export clean PDF</div>
+              </div>
+              <label class="inline-flex items-center gap-2 cursor-pointer">
+                <input type="checkbox" id="aiCleanToggle" checked onchange="processPagesForCleanPdf()" class="w-4 h-4 accent-indigo-600" />
+                <span class="text-xs font-bold text-slate-800">Auto Clean</span>
+              </label>
+            </div>
 
-function getShopInfo(shop_id) {
-  const cleanId = String(shop_id || "").trim().toUpperCase();
-  const rows = SHOPS_SHEET.getDataRange().getValues();
+            <div class="grid grid-cols-3 gap-2">
+              <button type="button" onclick="setScanMode('DOC_SCAN')" id="scan-DOC_SCAN" class="py-2 rounded-xl border-2 border-indigo-600 bg-indigo-50 text-indigo-700 text-[11px] font-bold">Doc Scan</button>
+              <button type="button" onclick="setScanMode('BRIGHT_COLOR')" id="scan-BRIGHT_COLOR" class="py-2 rounded-xl border border-slate-200 text-[11px] font-bold">Bright Color</button>
+              <button type="button" onclick="setScanMode('SHARP_BW')" id="scan-SHARP_BW" class="py-2 rounded-xl border border-slate-200 text-[11px] font-bold">Sharp B&amp;W</button>
+            </div>
 
-  for (let i = 1; i < rows.length; i++) {
-    if (String(rows[i][0]).trim().toUpperCase() === cleanId) {
-      const plan_status = String(rows[i][5] || "TRIAL").toUpperCase();
-      const jobs_used = Number(rows[i][6]) || 0;
-      const job_limit = Number(rows[i][7]) || 10;
-      const is_locked = (plan_status === "TRIAL" && jobs_used >= job_limit) || plan_status === "EXPIRED";
+            <div class="grid grid-cols-2 gap-2">
+              <button type="button" onclick="openCropModal()" id="cropBtn" disabled class="w-full py-2.5 rounded-2xl bg-indigo-600 disabled:opacity-40 text-white text-xs font-bold">
+                Crop Image
+              </button>
+              <button type="button" onclick="downloadCleanPdf()" id="downloadPdfBtn" disabled class="w-full py-2.5 rounded-2xl bg-slate-900 disabled:opacity-40 text-white text-xs font-bold">
+                Download Clean PDF
+              </button>
+            </div>
+          </div>
 
-      return {
-        success: true,
-        shop: {
-          shop_id: rows[i][0],
-          shop_name: rows[i][1],
-          plan_status: plan_status,
-          jobs_used: jobs_used,
-          job_limit: job_limit,
-          is_locked: is_locked
-        }
-      };
-    }
-  }
+          <div id="progressWrap" class="hidden bg-white rounded-2xl p-3 border border-slate-200 space-y-1.5">
+            <div class="flex justify-between text-xs font-medium text-slate-600">
+              <span id="progressLabel">Processing...</span>
+              <span id="progressPercent">0%</span>
+            </div>
+            <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+              <div id="progressBar" class="h-full bg-indigo-600 w-0 transition-all duration-300"></div>
+            </div>
+          </div>
 
-  return { success: false, error: "Shop not found." };
-}
+          <div class="bg-white rounded-3xl p-4 border border-slate-200 shadow-sm">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-bold uppercase text-slate-400">Clean PDF Preview</span>
+              <span id="metaPages" class="text-xs font-mono font-bold text-indigo-600"></span>
+            </div>
+            <div id="previewContainer" class="min-h-[190px] rounded-2xl bg-slate-100 flex flex-col items-center justify-center p-3 text-center text-slate-500 text-xs">
+              Upload a dark or blurry photo/PDF to crop &amp; auto-clean.
+            </div>
+            <p id="metaFileName" class="text-xs font-semibold text-slate-700 mt-2 truncate hidden"></p>
+          </div>
 
-function createJob(data) {
-  const lock = LockService.getScriptLock();
-  lock.waitLock(10000);
+          <div class="bg-white rounded-3xl p-4 border border-slate-200 shadow-sm space-y-3">
+            <div class="grid grid-cols-2 gap-2">
+              <button type="button" onclick="setOption('color','BW')" id="opt-color-BW" class="touch-btn rounded-2xl border-2 border-indigo-600 bg-indigo-50 text-indigo-700 font-bold text-xs">B&amp;W (₹<span id="lblBwRate">2</span>/pg)</button>
+              <button type="button" onclick="setOption('color','COLOR')" id="opt-color-COLOR" class="touch-btn rounded-2xl border border-slate-200 font-bold text-xs">Colour (₹<span id="lblColorRate">10</span>/pg)</button>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <button type="button" onclick="setOption('paper','A4')" id="opt-paper-A4" class="touch-btn rounded-2xl border-2 border-indigo-600 bg-indigo-50 text-indigo-700 font-bold text-xs">A4</button>
+              <button type="button" onclick="setOption('paper','LEGAL')" id="opt-paper-LEGAL" class="touch-btn rounded-2xl border border-slate-200 font-bold text-xs">Legal (+₹<span id="lblLegalExtra">1</span>)</button>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <button type="button" onclick="setOption('sides','SINGLE')" id="opt-sides-SINGLE" class="touch-btn rounded-2xl border-2 border-indigo-600 bg-indigo-50 text-indigo-700 font-bold text-xs">Single-Sided</button>
+              <button type="button" onclick="setOption('sides','DOUBLE')" id="opt-sides-DOUBLE" class="touch-btn rounded-2xl border border-slate-200 font-bold text-xs">Double (-<span id="lblDoubleDisc">10</span>%)</button>
+            </div>
+            <div class="grid grid-cols-2 gap-2.5 pt-1">
+              <div>
+                <label class="block text-[11px] font-bold uppercase text-slate-400 mb-1">Copies</label>
+                <input type="number" id="copiesInput" min="1" max="500" value="1" oninput="recalcPrice()" class="w-full touch-btn px-3 rounded-2xl border border-slate-200 bg-slate-50 font-bold text-sm" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold uppercase text-slate-400 mb-1">Page Range</label>
+                <input type="text" id="pageRangeInput" value="ALL" placeholder="ALL or 1-3" oninput="recalcPrice()" class="w-full touch-btn px-3 rounded-2xl border border-slate-200 bg-slate-50 text-sm" />
+              </div>
+            </div>
+          </div>
 
-  try {
-    const cleanId = String(data.shop_id || "").trim().toUpperCase();
-    const shopRows = SHOPS_SHEET.getDataRange().getValues();
-    let shopRowIndex = -1;
+          <div id="jobReceiptCard" class="hidden bg-white rounded-3xl border-2 border-indigo-200 p-5 shadow-sm text-center space-y-2.5">
+            <span id="receiptStatusBadge" class="inline-block px-3 py-1 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800">PAYMENT_PENDING</span>
+            <h3 class="text-base font-bold">Submitted successfully</h3>
+            <p class="font-mono text-2xl font-extrabold text-indigo-600" id="createdJobId"></p>
+            <div id="jobQrBox" class="flex justify-center py-1"></div>
+            <p class="text-xs text-slate-500">Show this QR at the counter.</p>
+          </div>
+        </div>
 
-    for (let i = 1; i < shopRows.length; i++) {
-      if (String(shopRows[i][0]).trim().toUpperCase() === cleanId) {
-        shopRowIndex = i + 1;
-        const plan_status = String(shopRows[i][5] || "TRIAL").toUpperCase();
-        const jobs_used = Number(shopRows[i][6]) || 0;
-        const job_limit = Number(shopRows[i][7]) || 10;
+        <div class="sticky bottom-0 bg-slate-900 text-white px-4 py-3 flex items-center justify-between gap-3 border-t border-slate-800 no-print">
+          <div>
+            <div class="text-[11px] text-slate-400"><span id="summaryPages">0</span> pages • Clean PDF</div>
+            <div class="text-xl font-extrabold">₹<span id="totalPrice">0</span></div>
+          </div>
+          <button onclick="openCustomerPaymentModal()" id="submitJobBtn" disabled class="touch-btn px-5 rounded-2xl bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-extrabold text-sm opacity-50">
+            Submit Job
+          </button>
+        </div>
+      </div>
+    </section>
 
-        if (plan_status === "TRIAL" && jobs_used >= job_limit) {
-          return {
-            success: false,
-            code: "TRIAL_EXPIRED",
-            error: "10-job free trial is over for this shop. Please activate plan."
-          };
-        }
+    <!-- VIEW 3: ADMIN COUNTER DASHBOARD (AUTH REQUIRED) -->
+    <section id="view-admin" class="hidden max-w-7xl mx-auto px-4 space-y-6">
+      <div class="bg-white rounded-3xl border border-indigo-200 p-5 flex flex-wrap items-center justify-between gap-4 shadow-sm">
+        <div>
+          <p class="text-xs uppercase font-bold text-indigo-600">Registered Shop Counter</p>
+          <h2 id="adminShopTitle" class="text-xl font-bold text-slate-900"></h2>
+          <p id="adminShopMeta" class="text-xs text-slate-500 mt-0.5"></p>
+          <p id="printerStatusLine" class="text-xs font-semibold text-rose-600 mt-1">Printer status: No printer connected</p>
+          <p id="liveSyncStatus" class="text-[11px] text-emerald-700 font-semibold mt-0.5">Live sync: every 5 sec</p>
+        </div>
+        <div class="flex flex-wrap gap-2 no-print">
+          <button onclick="openPaymentModal()" class="touch-btn px-4 py-2 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold">
+            Upgrade the plan
+          </button>
+          <button onclick="detectPcPrinters(true).then(() => renderJobsTable())" class="touch-btn px-4 py-2 rounded-2xl bg-indigo-50 text-indigo-700 text-sm font-semibold">
+            Detect PC Printers
+          </button>
+          <button onclick="openCustomerPortalForShop()" class="touch-btn px-4 py-2 rounded-2xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold">
+            Open My Customer App
+          </button>
+        </div>
+      </div>
 
-        if (plan_status === "EXPIRED") {
-          return {
-            success: false,
-            code: "PLAN_EXPIRED",
-            error: "Subscription has expired for this shop."
-          };
-        }
+      <div class="flex flex-wrap gap-2 no-print">
+        <button onclick="switchAdminSubTab('jobs')" id="adminSubJobsBtn" class="touch-btn px-5 py-2.5 rounded-2xl text-sm font-bold bg-slate-900 text-white">
+          Jobs &amp; Day-wise Report
+        </button>
+        <button onclick="switchAdminSubTab('settings')" id="adminSubSettingsBtn" class="touch-btn px-5 py-2.5 rounded-2xl text-sm font-bold bg-white border border-slate-200 text-slate-700">
+          Settings (PhonePe &amp; Price)
+        </button>
+      </div>
 
-        SHOPS_SHEET.getRange(shopRowIndex, 7).setValue(jobs_used + 1);
-        break;
-      }
-    }
+      <div id="admin-sub-jobs" class="space-y-6">
+        <div id="printProgressBox" class="hidden bg-indigo-50 border border-indigo-200 rounded-2xl p-4 space-y-2 no-print">
+          <div class="flex items-center justify-between text-xs font-bold text-indigo-900">
+            <span id="printProgressText">Preparing print job...</span>
+            <span id="printProgressPct">0%</span>
+          </div>
+          <div class="w-full h-2.5 bg-indigo-100 rounded-full overflow-hidden">
+            <div id="printProgressBar" class="h-full bg-indigo-600 w-0 transition-all duration-300"></div>
+          </div>
+        </div>
 
-    if (shopRowIndex === -1) {
-      return { success: false, error: "Invalid Shop ID." };
-    }
+        <div class="grid grid-cols-2 lg:grid-cols-6 gap-4">
+          <div class="bg-white p-4 rounded-2xl border border-slate-200"><p class="text-xs text-slate-500">Total Jobs</p><p id="kpiTotal" class="text-2xl font-bold mt-1">0</p></div>
+          <div class="bg-white p-4 rounded-2xl border border-amber-200 bg-amber-50/40"><p class="text-xs text-amber-700">Pending Payment</p><p id="kpiPending" class="text-2xl font-bold text-amber-700 mt-1">0</p></div>
+          <div class="bg-white p-4 rounded-2xl border border-blue-200 bg-blue-50/40"><p class="text-xs text-blue-700">Approved</p><p id="kpiApproved" class="text-2xl font-bold text-blue-700 mt-1">0</p></div>
+          <div class="bg-white p-4 rounded-2xl border border-indigo-200 bg-indigo-50/40"><p class="text-xs text-indigo-700">Printing</p><p id="kpiPrinting" class="text-2xl font-bold text-indigo-700 mt-1">0</p></div>
+          <div class="bg-white p-4 rounded-2xl border border-emerald-200 bg-emerald-50/40"><p class="text-xs text-emerald-700">Completed</p><p id="kpiCompleted" class="text-2xl font-bold text-emerald-700 mt-1">0</p></div>
+          <div class="bg-white p-4 rounded-2xl border border-rose-200 bg-rose-50/40"><p class="text-xs text-rose-700">Disapproved</p><p id="kpiDisapproved" class="text-2xl font-bold text-rose-700 mt-1">0</p></div>
+        </div>
 
-    const job_id = "SIP-" + Math.floor(1000 + Math.random() * 9000);
-    const now = new Date().toISOString();
-    const payMode = String(data.payment_mode || "CASH").toUpperCase();
-    const payRef = String(data.payment_ref || "").trim();
-    const initialStatus = payMode === "PHONEPE" ? "PHONEPE_PENDING" : "PAYMENT_PENDING";
+        <div class="bg-white rounded-3xl border border-slate-200 p-6 shadow-sm space-y-4">
+          <div class="flex flex-wrap items-end justify-between gap-3 no-print">
+            <div>
+              <h3 class="font-bold text-base">Date-wise Xerox &amp; Print Hisab</h3>
+              <p class="text-xs text-slate-500">Date select karke dekhein kitna xerox/print hua.</p>
+            </div>
+            <div class="flex flex-wrap items-end gap-2">
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-500 mb-1">From Date</label>
+                <input type="date" id="reportFromDate" onchange="renderDaywiseHisab()" class="px-3 py-2 rounded-xl border border-slate-300 text-xs" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-500 mb-1">To Date</label>
+                <input type="date" id="reportToDate" onchange="renderDaywiseHisab()" class="px-3 py-2 rounded-xl border border-slate-300 text-xs" />
+              </div>
+              <button type="button" onclick="clearDateFilter()" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700">All Dates</button>
+            </div>
+          </div>
 
-    JOBS_SHEET.appendRow([
-      job_id,
-      cleanId,
-      String(data.customer_name || "Walk-in").trim(),
-      String(data.file_name || "document").trim(),
-      Number(data.pages) || 1,
-      String(data.color || "BW").toUpperCase(),
-      String(data.paper || "A4").toUpperCase(),
-      String(data.sides || "SINGLE").toUpperCase(),
-      Number(data.copies) || 1,
-      Number(data.amount) || 0,
-      initialStatus,
-      now,
-      "",
-      payMode,
-      payRef
-    ]);
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 bg-slate-50 p-3.5 rounded-2xl border border-slate-200 text-xs">
+            <div><span class="text-slate-500">Selected Xerox Jobs:</span> <strong id="repJobsCount" class="text-slate-900">0</strong></div>
+            <div><span class="text-slate-500">Total Xerox Pages:</span> <strong id="repPagesCount" class="text-indigo-700">0</strong></div>
+            <div><span class="text-slate-500">Cash / PhonePe:</span> <strong id="repModeSplit" class="text-slate-900">₹0 / ₹0</strong></div>
+            <div><span class="text-slate-500">Total Collection:</span> <strong id="repTotalAmt" class="text-emerald-700">₹0</strong></div>
+          </div>
 
-    return {
-      success: true,
-      job_id: job_id,
-      status: initialStatus,
-      payment_mode: payMode
-    };
-  } finally {
-    lock.releaseLock();
-  }
-}
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-sm">
+              <thead>
+                <tr class="border-b border-slate-200 text-xs uppercase text-slate-500">
+                  <th class="py-2 pr-3">Date</th>
+                  <th class="py-2 pr-3">Jobs</th>
+                  <th class="py-2 pr-3">Total Pages</th>
+                  <th class="py-2 pr-3">Cash (₹)</th>
+                  <th class="py-2 pr-3">PhonePe (₹)</th>
+                  <th class="py-2 text-right">Total (₹)</th>
+                </tr>
+              </thead>
+              <tbody id="daywiseHisabBody" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
 
-function getJobs(shop_id) {
-  const cleanId = String(shop_id || "").trim().toUpperCase();
-  const rows = JOBS_SHEET.getDataRange().getValues();
-  const jobs = [];
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <div class="lg:col-span-4 bg-white rounded-3xl border border-slate-200 p-6 shadow-sm text-center space-y-4">
+            <h3 class="font-bold text-base">Counter Entry QR Sticker</h3>
+            <p class="text-xs text-slate-500">Customers scan to open your mobile print app directly.</p>
+            <div id="counterQrBox" class="flex justify-center py-2"></div>
+            <p id="counterQrUrl" class="text-[11px] font-mono bg-slate-100 p-2 rounded-xl break-all text-slate-600"></p>
+            <div class="grid grid-cols-2 gap-2 no-print">
+              <button onclick="downloadCounterQr()" class="touch-btn rounded-2xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold">Download PNG</button>
+              <button onclick="window.print()" class="touch-btn rounded-2xl border border-slate-300 hover:bg-slate-50 text-sm font-semibold">Print Sticker</button>
+            </div>
+          </div>
 
-  for (let i = rows.length - 1; i >= 1; i--) {
-    if (String(rows[i][1]).trim().toUpperCase() === cleanId) {
-      jobs.push({
-        job_id: rows[i][0],
-        shop_id: rows[i][1],
-        customer_name: rows[i][2],
-        file_name: rows[i][3],
-        pages: rows[i][4],
-        color: rows[i][5],
-        paper: rows[i][6],
-        sides: rows[i][7],
-        copies: rows[i][8],
-        amount: rows[i][9],
-        status: rows[i][10],
-        created_at: rows[i][11],
-        printer_name: rows[i][12] || "",
-        payment_mode: rows[i][13] || "CASH",
-        payment_ref: rows[i][14] || ""
-      });
-    }
-  }
+          <div class="lg:col-span-8 bg-white rounded-3xl border border-slate-200 p-6 shadow-sm space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div class="flex flex-wrap gap-1.5" id="filterTabs">
+                <button onclick="setFilter('ALL')" data-filter="ALL" class="filter-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-900 text-white">All</button>
+                <button onclick="setFilter('PAYMENT_PENDING')" data-filter="PAYMENT_PENDING" class="filter-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700">Cash Pending</button>
+                <button onclick="setFilter('PHONEPE_PENDING')" data-filter="PHONEPE_PENDING" class="filter-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700">PhonePe Pending</button>
+                <button onclick="setFilter('APPROVED')" data-filter="APPROVED" class="filter-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700">Approved</button>
+                <button onclick="setFilter('PRINTING')" data-filter="PRINTING" class="filter-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700">Printing</button>
+                <button onclick="setFilter('COMPLETED')" data-filter="COMPLETED" class="filter-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700">Completed</button>
+                <button onclick="setFilter('DISAPPROVED')" data-filter="DISAPPROVED" class="filter-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700">Disapproved</button>
+              </div>
+              <div class="flex gap-2">
+                <input type="text" id="searchJobs" oninput="renderJobsTable()" placeholder="Search Job ID / File..." class="px-3 py-1.5 rounded-xl border border-slate-300 text-sm" />
+                <button onclick="loadJobs()" class="px-3 py-1.5 rounded-xl bg-indigo-50 text-indigo-700 text-xs font-bold hover:bg-indigo-100">Refresh</button>
+              </div>
+            </div>
 
-  return { success: true, jobs: jobs };
-}
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse text-sm">
+                <thead>
+                  <tr class="border-b border-slate-200 text-xs uppercase text-slate-500">
+                    <th class="py-2.5 pr-3">Job ID</th>
+                    <th class="py-2.5 pr-3">File &amp; Printer</th>
+                    <th class="py-2.5 pr-3">Amount</th>
+                    <th class="py-2.5 pr-3">Status</th>
+                    <th class="py-2.5 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="jobsTableBody" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
 
-function updateJobStatus(shop_id, job_id, new_status) {
-  const allowed = [
-    "PAYMENT_PENDING",
-    "PHONEPE_PENDING",
-    "APPROVED",
-    "PRINTING",
-    "COMPLETED",
-    "DISAPPROVED",
-    "CANCELLED"
-  ];
-  const targetStatus = String(new_status || "").trim().toUpperCase();
+      <div id="admin-sub-settings" class="hidden max-w-2xl">
+        <form onsubmit="saveSettingsTab(event)" class="bg-white rounded-3xl border border-slate-200 p-6 shadow-sm space-y-5">
+          <div>
+            <h3 class="text-lg font-bold text-slate-900">Shop Settings</h3>
+            <p class="text-xs text-slate-500">PhonePe UPI/Number aur Xerox/Print price set karein.</p>
+          </div>
 
-  if (!allowed.includes(targetStatus)) {
-    return { success: false, error: "Invalid status." };
-  }
+          <div>
+            <label class="block text-xs font-bold uppercase text-slate-500 mb-1.5">PhonePe UPI ID / Mobile Number</label>
+            <input type="text" id="cfgPhonePeUpi" required placeholder="e.g. 9776016457@ybl or shop@okaxis" class="w-full px-4 py-3 rounded-2xl border border-slate-300 font-mono text-sm" />
+          </div>
 
-  const cleanShopId = String(shop_id || "").trim().toUpperCase();
-  const cleanJobId = String(job_id || "").trim().toUpperCase();
-  const rows = JOBS_SHEET.getDataRange().getValues();
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Xerox / Print B&amp;W A4 (₹/pg)</label>
+              <input type="number" step="0.5" min="0" id="cfgBwRate" required value="2" class="w-full px-3.5 py-2.5 rounded-2xl border border-slate-300 font-semibold text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Colour A4 (₹/pg)</label>
+              <input type="number" step="0.5" min="0" id="cfgColorRate" required value="10" class="w-full px-3.5 py-2.5 rounded-2xl border border-slate-300 font-semibold text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Legal Paper Extra (₹)</label>
+              <input type="number" step="0.5" min="0" id="cfgLegalExtra" required value="1" class="w-full px-3.5 py-2.5 rounded-2xl border border-slate-300 font-semibold text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Double-Sided Discount (%)</label>
+              <input type="number" step="1" min="0" max="90" id="cfgDoubleDisc" required value="10" class="w-full px-3.5 py-2.5 rounded-2xl border border-slate-300 font-semibold text-sm" />
+            </div>
+          </div>
 
-  for (let i = 1; i < rows.length; i++) {
-    if (
-      String(rows[i][0]).trim().toUpperCase() === cleanJobId &&
-      String(rows[i][1]).trim().toUpperCase() === cleanShopId
-    ) {
-      JOBS_SHEET.getRange(i + 1, 11).setValue(targetStatus);
-      return { success: true, job_id: cleanJobId, status: targetStatus };
-    }
-  }
+          <button type="submit" id="saveSettingsBtn" class="touch-btn px-6 py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold">Save Settings</button>
+        </form>
+      </div>
+    </section>
 
-  return { success: false, error: "Job not found." };
-}
+  </main>
 
-function assignPrinter(shop_id, job_id, printer_name) {
-  const cleanShopId = String(shop_id || "").trim().toUpperCase();
-  const cleanJobId = String(job_id || "").trim().toUpperCase();
-  const rows = JOBS_SHEET.getDataRange().getValues();
+  <!-- Image Crop Modal -->
+  <div id="cropModal" class="hidden fixed inset-0 bg-slate-950/80 flex items-center justify-center p-4 z-50">
+    <div class="bg-white rounded-3xl max-w-md w-full p-4 space-y-3 shadow-xl">
+      <div class="flex items-center justify-between">
+        <h3 class="font-bold text-sm text-slate-900">Crop Document (Ungli se set karein)</h3>
+        <button type="button" onclick="closeCropModal()" class="text-slate-400 hover:text-slate-700 text-xl leading-none">&times;</button>
+      </div>
+      <div class="w-full max-h-[60vh] overflow-hidden rounded-2xl bg-slate-100">
+        <img id="cropTargetImg" src="" alt="Crop preview" class="max-w-full block" />
+      </div>
+      <div class="grid grid-cols-2 gap-2">
+        <button type="button" onclick="closeCropModal()" class="touch-btn rounded-2xl border border-slate-300 text-slate-700 text-xs font-bold">Cancel</button>
+        <button type="button" onclick="applyCrop()" class="touch-btn rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">Apply Crop</button>
+      </div>
+    </div>
+  </div>
 
-  for (let i = 1; i < rows.length; i++) {
-    if (
-      String(rows[i][0]).trim().toUpperCase() === cleanJobId &&
-      String(rows[i][1]).trim().toUpperCase() === cleanShopId
-    ) {
-      JOBS_SHEET.getRange(i + 1, 13).setValue(String(printer_name || "").trim());
-      return { success: true, job_id: cleanJobId, printer_name: printer_name };
-    }
-  }
+  <!-- Customer Payment Choice Modal -->
+  <div id="customerPayModal" class="hidden fixed inset-0 bg-slate-900/60 flex items-center justify-center p-4 z-50">
+    <div class="bg-white rounded-3xl max-w-sm w-full p-5 space-y-4 shadow-xl">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 class="font-bold text-base">Select Payment Method</h3>
+          <p class="text-xs text-slate-500">Amount: <span class="font-bold text-slate-900">₹<span id="payModalAmount">0</span></span></p>
+        </div>
+        <button onclick="closeCustomerPayModal()" class="text-slate-400 hover:text-slate-700 text-xl">&times;</button>
+      </div>
 
-  return { success: false, error: "Job not found." };
-}
+      <div class="grid grid-cols-2 gap-2">
+        <button type="button" onclick="selectCustomerPayMode('CASH')" id="payModeCashBtn" class="touch-btn rounded-2xl border-2 border-emerald-600 bg-emerald-50 text-emerald-800 font-bold text-sm">Cash</button>
+        <button type="button" onclick="selectCustomerPayMode('PHONEPE')" id="payModePhonePeBtn" class="touch-btn rounded-2xl border border-slate-200 text-slate-700 font-bold text-sm">PhonePe</button>
+      </div>
 
-function deleteJob(shop_id, job_id) {
-  const lock = LockService.getScriptLock();
-  lock.waitLock(10000);
-  try {
-    const cleanShopId = String(shop_id || "").trim().toUpperCase();
-    const cleanJobId = String(job_id || "").trim().toUpperCase();
-    const rows = JOBS_SHEET.getDataRange().getValues();
+      <div id="cashPayPanel" class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 text-xs text-slate-600">
+        Counter par cash dein. Submit karte hi <strong>Submitted successfully</strong> dikhega.
+      </div>
 
-    for (let i = 1; i < rows.length; i++) {
-      if (
-        String(rows[i][0]).trim().toUpperCase() === cleanJobId &&
-        String(rows[i][1]).trim().toUpperCase() === cleanShopId
-      ) {
-        JOBS_SHEET.deleteRow(i + 1);
-        return { success: true, job_id: cleanJobId, deleted: true };
-      }
-    }
+      <div id="phonePePayPanel" class="hidden p-3.5 rounded-2xl bg-indigo-50 border border-indigo-200 space-y-3 text-center">
+        <div class="text-xs font-bold text-indigo-900">PhonePe Auto-Amount QR (<span id="phonePeUpiLabel"></span>)</div>
+        <div id="phonePeQrBox" class="flex justify-center"></div>
+        <a id="phonePeIntentLink" href="#" class="inline-block w-full py-2.5 rounded-xl bg-indigo-600 text-white text-xs font-bold">Open PhonePe (₹<span id="phonePeBtnAmt">0</span>)</a>
+        <input type="text" id="phonePeUtrInput" placeholder="PhonePe UTR / Ref (optional)" class="w-full px-3 py-2 rounded-xl border border-indigo-200 bg-white text-xs font-mono" />
+      </div>
 
-    return { success: false, error: "Job not found." };
-  } finally {
-    lock.releaseLock();
-  }
-}
+      <button type="button" onclick="confirmAndSubmitJob()" id="confirmPaySubmitBtn" class="w-full touch-btn rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-sm">Submit</button>
+    </div>
+  </div>
 
-function submitPaymentRequest(data) {
-  const cleanShopId = String(data.shop_id || "").trim().toUpperCase();
-  const utr_ref = String(data.utr_ref || "").trim();
-  const amount = Number(data.amount) || 0;
+  <!-- Upgrade the plan Modal -->
+  <div id="paymentModal" class="hidden fixed inset-0 bg-slate-900/60 flex items-center justify-center p-4 z-50">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 space-y-4 shadow-xl">
+      <div class="flex items-center justify-between">
+        <span class="px-3 py-1 rounded-full bg-emerald-600 text-white text-xs font-bold">Upgrade the plan</span>
+        <button onclick="closePaymentModal()" class="text-slate-400 hover:text-slate-700 text-xl">&times;</button>
+      </div>
+      <p class="text-sm text-slate-600">Pay to Soumya Infotech UPI and enter the UTR/Reference number below.</p>
+      <div id="lastPaymentBox" class="hidden p-3 rounded-2xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-900 font-medium"></div>
+      <form onsubmit="submitPaymentRequest(event)" class="space-y-3">
+        <div>
+          <label class="block text-xs font-semibold text-slate-500 mb-1">Amount (INR)</label>
+          <input type="number" id="payAmount" required min="1" class="w-full px-3.5 py-2.5 rounded-2xl border border-slate-300 font-semibold" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-500 mb-1">UPI UTR / Transaction Ref</label>
+          <input type="text" id="payUtr" required placeholder="e.g. 635812345678" class="w-full px-3.5 py-2.5 rounded-2xl border border-slate-300 font-mono" />
+        </div>
+        <button type="submit" class="w-full touch-btn rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold">Submit Payment Request</button>
+      </form>
+    </div>
+  </div>
 
-  if (!cleanShopId || !utr_ref) {
-    return { success: false, error: "Shop ID and UTR reference are required." };
-  }
+  <!-- Footer -->
+  <footer class="bg-white border-t border-slate-200 py-4 text-center text-xs text-slate-500 no-print">
+    Powered by SoumyaInfotech • Soumya Instant Print Kiosk V1
+  </footer>
 
-  const payment_id = "PAY-" + Math.floor(10000 + Math.random() * 90000);
-  const now = new Date().toISOString();
+  <script>
+    const API_URL = "https://script.google.com/macros/s/AKfycbx4Ys2dDe5VyH4KomC4DBBFw3JXfsd2TzZE84G_zyO7tDG4w60wfhbxEsNsXNbclG9ODQ/exec";
+    const PRINT_AGENT_URL = "http://127.0.0.1:9188";
+    const DEFAULT_UPI_ID = "soumyainfotech@okaxis";
+    const DEVELOPER_WHATSAPP_NUMBER = "919776016457";
+    pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
 
-  PAYMENTS_SHEET.appendRow([
-    payment_id,
-    cleanShopId,
-    amount,
-    utr_ref,
-    "PENDING_VERIFICATION",
-    now
-  ]);
+    const PRINTER_OPTIONS = ["HP LaserJet BW (Counter 1)", "Epson EcoTank Colour (Counter 2)", "Canon Legal Tray (Tray 3)"];
 
-  const msg =
-    `Soumya Print Kiosk - Plan Upgrade Request\n` +
-    `Payment ID: ${payment_id}\n` +
-    `Shop ID: ${cleanShopId}\n` +
-    `Amount: Rs.${amount}\n` +
-    `UTR: ${utr_ref}\n` +
-    `Action: Developer jaane aur software update karein.`;
+    let currentShop = JSON.parse(localStorage.getItem("soumya_kiosk_shop") || "null");
+    let shopSettings = { phonepe_upi: DEFAULT_UPI_ID, bw_rate: 2, color_rate: 10, legal_extra: 1, double_discount_pct: 10 };
+    let jobsCache = [];
+    let detectedPrinters = [];
+    let defaultPrinterName = "";
+    let currentFilter = "ALL";
+    let printOpts = { color: "BW", paper: "A4", sides: "SINGLE" };
+    let selectedPayMode = "CASH";
+    let scanMode = "DOC_SCAN";
+    let rawPageCanvases = [];
+    let cleanPageDataUrls = [];
+    let docState = { fileName: "", pages: 0, valid: false };
+    let adminSyncTimer = null;
+    let isSyncingJobs = false;
+    let deferredInstallPrompt = null;
+    let cropperInstance = null;
 
-  const whatsappUrl = `https://wa.me/${DEVELOPER_WHATSAPP}?text=${encodeURIComponent(msg)}`;
-  const autoSent = sendDeveloperWhatsApp_(msg);
-
-  return {
-    success: true,
-    payment_id: payment_id,
-    whatsapp_sent: autoSent,
-    whatsapp_url: whatsappUrl,
-    message: autoSent
-      ? "Payment request submitted aur WhatsApp alert 9776016457 par bhej diya gaya."
-      : "Payment request submitted. WhatsApp bhejne ke liye link open karein."
-  };
-}
-
-function sendDeveloperWhatsApp_(messageText) {
-  const props = PropertiesService.getScriptProperties();
-  const endpoint = props.getProperty("WA_WEBHOOK_URL");
-  const token = props.getProperty("WA_AUTH_TOKEN");
-  if (!endpoint) return false;
-
-  try {
-    const headers = { "Content-Type": "application/json" };
-    if (token) headers["Authorization"] = `Bearer ${token}`;
-
-    const res = UrlFetchApp.fetch(endpoint, {
-      method: "post",
-      headers: headers,
-      payload: JSON.stringify({
-        to: DEVELOPER_WHATSAPP,
-        message: messageText
-      }),
-      muteHttpExceptions: true
+    window.addEventListener("beforeinstallprompt", (e) => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
     });
-    const code = res.getResponseCode();
-    return code >= 200 && code < 300;
-  } catch (_) {
-    return false;
-  }
-}
 
-function getPricing(shop_id) {
-  const cleanId = String(shop_id || "").trim().toUpperCase();
-  const rows = PRICING_SHEET.getDataRange().getValues();
-
-  for (let i = 1; i < rows.length; i++) {
-    if (String(rows[i][0]).trim().toUpperCase() === cleanId) {
-      return {
-        success: true,
-        pricing: {
-          bw_rate: Number(rows[i][1]) || 2,
-          color_rate: Number(rows[i][2]) || 10,
-          legal_extra: Number(rows[i][3]) || 1,
-          double_discount_pct: Number(rows[i][4]) || 10
-        }
-      };
+    function openCropModal() {
+      if (!rawPageCanvases.length) return showAlert("Pehle image ya PDF upload karein.", "error");
+      const target = document.getElementById("cropTargetImg");
+      target.src = rawPageCanvases[0].toDataURL("image/png");
+      document.getElementById("cropModal").classList.remove("hidden");
+      if (cropperInstance) { cropperInstance.destroy(); cropperInstance = null; }
+      setTimeout(() => {
+        cropperInstance = new Cropper(target, { viewMode: 1, autoCropArea: 0.9, responsive: true, background: false });
+      }, 100);
     }
-  }
 
-  return {
-    success: true,
-    pricing: { bw_rate: 2, color_rate: 10, legal_extra: 1, double_discount_pct: 10 }
-  };
-}
+    function closeCropModal() {
+      document.getElementById("cropModal").classList.add("hidden");
+      if (cropperInstance) { cropperInstance.destroy(); cropperInstance = null; }
+    }
 
-function savePricing(data) {
-  const lock = LockService.getScriptLock();
-  lock.waitLock(10000);
-  try {
-    const cleanId = String(data.shop_id || "").trim().toUpperCase();
-    if (!cleanId) return { success: false, error: "Shop ID required." };
+    async function applyCrop() {
+      if (!cropperInstance) return;
+      const croppedCanvas = cropperInstance.getCroppedCanvas({ maxWidth: 1600, maxHeight: 2000, fillColor: "#ffffff" });
+      if (!croppedCanvas) return;
+      rawPageCanvases[0] = croppedCanvas;
+      closeCropModal();
+      await processPagesForCleanPdf();
+      showAlert("Image crop ho gayi aur auto-clean apply ho gaya.", "success");
+    }
 
-    const pricing = {
-      bw_rate: Math.max(0, Number(data.bw_rate) || 0),
-      color_rate: Math.max(0, Number(data.color_rate) || 0),
-      legal_extra: Math.max(0, Number(data.legal_extra) || 0),
-      double_discount_pct: Math.min(90, Math.max(0, Number(data.double_discount_pct) || 0))
-    };
-    const now = new Date().toISOString();
-    const rows = PRICING_SHEET.getDataRange().getValues();
+    async function saveCustomerLauncher() {
+      const shopId = (document.getElementById("custShopId")?.value || currentShop?.shop_id || "SHP-1001").trim().toUpperCase();
+      const targetUrl = `${window.location.origin}${window.location.pathname}?shop=${encodeURIComponent(shopId)}`;
 
-    for (let i = 1; i < rows.length; i++) {
-      if (String(rows[i][0]).trim().toUpperCase() === cleanId) {
-        PRICING_SHEET.getRange(i + 1, 2, 1, 5).setValues([[
-          pricing.bw_rate,
-          pricing.color_rate,
-          pricing.legal_extra,
-          pricing.double_discount_pct,
-          now
-        ]]);
-        return { success: true, pricing: pricing };
+      if (deferredInstallPrompt) {
+        deferredInstallPrompt.prompt();
+        const choice = await deferredInstallPrompt.userChoice;
+        deferredInstallPrompt = null;
+        if (choice.outcome === "accepted") { showAlert("Customer App shortcut mobile home screen par save ho gaya.", "success"); return; }
+      }
+      if (/iphone|ipad|ipod/i.test(navigator.userAgent)) { showAlert("iPhone mein: Share button dabaye -> Add to Home Screen -> Add.", "info"); return; }
+      const blob = new Blob([`[InternetShortcut]\r\nURL=${targetUrl}\r\n`], { type: "text/plain;charset=utf-8" });
+      const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `Soumya-Print-Kiosk-${shopId}.url`; a.click(); URL.revokeObjectURL(a.href);
+    }
+
+    async function callBackend(payload) {
+      const res = await fetch(API_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(payload) });
+      return await res.json();
+    }
+
+    function switchAdminSubTab(sub) {
+      const isSettings = sub === "settings";
+      document.getElementById("admin-sub-jobs").classList.toggle("hidden", isSettings);
+      document.getElementById("admin-sub-settings").classList.toggle("hidden", !isSettings);
+      document.getElementById("adminSubJobsBtn").className = !isSettings ? "touch-btn px-5 py-2.5 rounded-2xl text-sm font-bold bg-slate-900 text-white" : "touch-btn px-5 py-2.5 rounded-2xl text-sm font-bold bg-white border border-slate-200 text-slate-700";
+      document.getElementById("adminSubSettingsBtn").className = isSettings ? "touch-btn px-5 py-2.5 rounded-2xl text-sm font-bold bg-slate-900 text-white" : "touch-btn px-5 py-2.5 rounded-2xl text-sm font-bold bg-white border border-slate-200 text-slate-700";
+    }
+
+    function applySettingsToUI() {
+      document.getElementById("lblBwRate").textContent = shopSettings.bw_rate;
+      document.getElementById("lblColorRate").textContent = shopSettings.color_rate;
+      document.getElementById("lblLegalExtra").textContent = shopSettings.legal_extra;
+      document.getElementById("lblDoubleDisc").textContent = shopSettings.double_discount_pct;
+      document.getElementById("cfgPhonePeUpi").value = shopSettings.phonepe_upi || DEFAULT_UPI_ID;
+      document.getElementById("cfgBwRate").value = shopSettings.bw_rate;
+      document.getElementById("cfgColorRate").value = shopSettings.color_rate;
+      document.getElementById("cfgLegalExtra").value = shopSettings.legal_extra;
+      document.getElementById("cfgDoubleDisc").value = shopSettings.double_discount_pct;
+      recalcPrice();
+    }
+
+    async function loadSettingsForShop(shopId) {
+      const cleanId = String(shopId || "").trim().toUpperCase(); if (!cleanId) return;
+      const cached = localStorage.getItem(`soumya_settings_${cleanId}`);
+      if (cached) { shopSettings = { ...shopSettings, ...JSON.parse(cached) }; applySettingsToUI(); }
+      try {
+        const res = await callBackend({ action: "GET_SETTINGS", shop_id: cleanId });
+        const data = res.settings || res.pricing;
+        if (res.success && data) { shopSettings = { ...shopSettings, ...data }; localStorage.setItem(`soumya_settings_${cleanId}`, JSON.stringify(shopSettings)); applySettingsToUI(); }
+      } catch (_) {}
+    }
+
+    async function saveSettingsTab(e) {
+      e.preventDefault(); if (!currentShop) return;
+      const btn = document.getElementById("saveSettingsBtn"); btn.disabled = true; btn.textContent = "Saving...";
+      const next = {
+        phonepe_upi: document.getElementById("cfgPhonePeUpi").value.trim() || DEFAULT_UPI_ID,
+        bw_rate: Math.max(0, Number(document.getElementById("cfgBwRate").value) || 0),
+        color_rate: Math.max(0, Number(document.getElementById("cfgColorRate").value) || 0),
+        legal_extra: Math.max(0, Number(document.getElementById("cfgLegalExtra").value) || 0),
+        double_discount_pct: Math.min(90, Math.max(0, Number(document.getElementById("cfgDoubleDisc").value) || 0))
+      };
+      try {
+        const res = await callBackend({ action: "SAVE_SETTINGS", shop_id: currentShop.shop_id, ...next });
+        shopSettings = next; localStorage.setItem(`soumya_settings_${currentShop.shop_id}`, JSON.stringify(shopSettings)); applySettingsToUI();
+        showAlert(res.success ? "Settings saved." : "Settings saved locally.", res.success ? "success" : "info");
+      } catch (err) {
+        shopSettings = next; localStorage.setItem(`soumya_settings_${currentShop.shop_id}`, JSON.stringify(shopSettings)); applySettingsToUI();
+        showAlert("Saved locally; backend error: " + err.message, "error");
+      } finally { btn.disabled = false; btn.textContent = "Save Settings"; }
+    }
+
+    function openCustomerPaymentModal() {
+      const shopId = (document.getElementById("custShopId").value || currentShop?.shop_id || "").trim().toUpperCase();
+      if (!shopId) return showAlert("Enter a valid Shop ID first.", "error");
+      if (!docState.valid) return showAlert("Please upload a document first.", "error");
+      document.getElementById("payModalAmount").textContent = Number(document.getElementById("totalPrice").textContent) || 0;
+      selectCustomerPayMode("CASH");
+      document.getElementById("customerPayModal").classList.remove("hidden");
+    }
+    function closeCustomerPayModal() { document.getElementById("customerPayModal").classList.add("hidden"); }
+
+    function selectCustomerPayMode(mode) {
+      selectedPayMode = mode; const isPhonePe = mode === "PHONEPE";
+      document.getElementById("payModeCashBtn").className = !isPhonePe ? "touch-btn rounded-2xl border-2 border-emerald-600 bg-emerald-50 text-emerald-800 font-bold text-sm" : "touch-btn rounded-2xl border border-slate-200 text-slate-700 font-bold text-sm";
+      document.getElementById("payModePhonePeBtn").className = isPhonePe ? "touch-btn rounded-2xl border-2 border-indigo-600 bg-indigo-50 text-indigo-800 font-bold text-sm" : "touch-btn rounded-2xl border border-slate-200 text-slate-700 font-bold text-sm";
+      document.getElementById("cashPayPanel").classList.toggle("hidden", isPhonePe);
+      document.getElementById("phonePePayPanel").classList.toggle("hidden", !isPhonePe);
+      if (isPhonePe) {
+        const upi = shopSettings.phonepe_upi || DEFAULT_UPI_ID;
+        const amount = Number(document.getElementById("totalPrice").textContent) || 0;
+        const shopId = (document.getElementById("custShopId").value || "SHOP").trim().toUpperCase();
+        const upiUrl = `upi://pay?pa=${encodeURIComponent(upi)}&pn=${encodeURIComponent("Soumya Print Kiosk")}&am=${encodeURIComponent(amount)}&cu=INR&tn=${encodeURIComponent(shopId)}`;
+        document.getElementById("phonePeUpiLabel").textContent = upi;
+        document.getElementById("phonePeBtnAmt").textContent = amount;
+        document.getElementById("phonePeIntentLink").href = upiUrl;
+        const qrBox = document.getElementById("phonePeQrBox"); qrBox.innerHTML = "";
+        new QRCode(qrBox, { text: upiUrl, width: 150, height: 150 });
       }
     }
 
-    PRICING_SHEET.appendRow([
-      cleanId,
-      pricing.bw_rate,
-      pricing.color_rate,
-      pricing.legal_extra,
-      pricing.double_discount_pct,
-      now
-    ]);
-    return { success: true, pricing: pricing };
-  } finally {
-    lock.releaseLock();
-  }
-}
+    function clearDateFilter() { document.getElementById("reportFromDate").value = ""; document.getElementById("reportToDate").value = ""; renderDaywiseHisab(); }
 
-function getSettings(shop_id) {
-  const cleanId = String(shop_id || "").trim().toUpperCase();
-  const rows = SETTINGS_SHEET.getDataRange().getValues();
-
-  for (let i = 1; i < rows.length; i++) {
-    if (String(rows[i][0]).trim().toUpperCase() === cleanId) {
-      return {
-        success: true,
-        settings: {
-          phonepe_upi: String(rows[i][1] || ""),
-          bw_rate: Number(rows[i][2]) || 2,
-          color_rate: Number(rows[i][3]) || 10,
-          legal_extra: Number(rows[i][4]) || 1,
-          double_discount_pct: Number(rows[i][5]) || 10
-        }
-      };
-    }
-  }
-
-  return getPricing(cleanId);
-}
-
-function saveSettings(data) {
-  const lock = LockService.getScriptLock();
-  lock.waitLock(10000);
-  try {
-    const cleanId = String(data.shop_id || "").trim().toUpperCase();
-    if (!cleanId) return { success: false, error: "Shop ID required." };
-
-    const settings = {
-      phonepe_upi: String(data.phonepe_upi || "").trim(),
-      bw_rate: Math.max(0, Number(data.bw_rate) || 0),
-      color_rate: Math.max(0, Number(data.color_rate) || 0),
-      legal_extra: Math.max(0, Number(data.legal_extra) || 0),
-      double_discount_pct: Math.min(90, Math.max(0, Number(data.double_discount_pct) || 0))
-    };
-    const now = new Date().toISOString();
-    const rows = SETTINGS_SHEET.getDataRange().getValues();
-
-    for (let i = 1; i < rows.length; i++) {
-      if (String(rows[i][0]).trim().toUpperCase() === cleanId) {
-        SETTINGS_SHEET.getRange(i + 1, 2, 1, 6).setValues([[
-          settings.phonepe_upi,
-          settings.bw_rate,
-          settings.color_rate,
-          settings.legal_extra,
-          settings.double_discount_pct,
-          now
-        ]]);
-        return { success: true, settings: settings };
-      }
+    function renderDaywiseHisab() {
+      const fromD = document.getElementById("reportFromDate").value; const toD = document.getElementById("reportToDate").value;
+      const map = new Map(); let sumJobs = 0, sumPages = 0, sumCash = 0, sumPhonePe = 0, sumTotal = 0;
+      jobsCache.forEach(j => {
+        if (j.status === "DISAPPROVED" || j.status === "CANCELLED") return;
+        const day = String(j.created_at || "").slice(0, 10) || "Today";
+        if (fromD && day < fromD) return; if (toD && day > toD) return;
+        if (!map.has(day)) map.set(day, { day, jobs: 0, pages: 0, cash: 0, phonepe: 0, total: 0 });
+        const row = map.get(day); const amt = Number(j.amount) || 0; const pgs = (Number(j.pages) || 1) * (Number(j.copies) || 1);
+        row.jobs += 1; row.pages += pgs;
+        if (String(j.payment_mode || "CASH").toUpperCase() === "PHONEPE") { row.phonepe += amt; sumPhonePe += amt; }
+        else { row.cash += amt; sumCash += amt; }
+        row.total += amt; sumJobs += 1; sumPages += pgs; sumTotal += amt;
+      });
+      document.getElementById("repJobsCount").textContent = sumJobs; document.getElementById("repPagesCount").textContent = sumPages;
+      document.getElementById("repModeSplit").textContent = `₹${sumCash} / ₹${sumPhonePe}`; document.getElementById("repTotalAmt").textContent = `₹${sumTotal}`;
+      const tbody = document.getElementById("daywiseHisabBody"); const list = Array.from(map.values()).sort((a, b) => b.day.localeCompare(a.day));
+      if (!list.length) { tbody.innerHTML = `<tr><td colspan="6" class="py-4 text-center text-slate-400">No xerox records for selected date.</td></tr>`; return; }
+      tbody.innerHTML = list.map(r => `<tr><td class="py-2.5 pr-3 font-mono font-semibold">${r.day}</td><td class="py-2.5 pr-3">${r.jobs}</td><td class="py-2.5 pr-3">${r.pages}</td><td class="py-2.5 pr-3">₹${r.cash}</td><td class="py-2.5 pr-3">₹${r.phonepe}</td><td class="py-2.5 text-right font-bold">₹${r.total}</td></tr>`).join("");
     }
 
-    SETTINGS_SHEET.appendRow([
-      cleanId,
-      settings.phonepe_upi,
-      settings.bw_rate,
-      settings.color_rate,
-      settings.legal_extra,
-      settings.double_discount_pct,
-      now
-    ]);
-    return { success: true, settings: settings };
-  } finally {
-    lock.releaseLock();
-  }
-}
+    function recalcPrice() {
+      const copies = Math.max(1, Number(document.getElementById("copiesInput").value) || 1);
+      const effectivePages = docState.pages ? parsePageRange(document.getElementById("pageRangeInput").value, docState.pages) : 0;
+      let rate = printOpts.color === "COLOR" ? shopSettings.color_rate : shopSettings.bw_rate;
+      if (printOpts.paper === "LEGAL") rate += shopSettings.legal_extra;
+      let subtotal = effectivePages * rate * copies;
+      if (printOpts.sides === "DOUBLE") subtotal = Math.ceil(subtotal * (1 - shopSettings.double_discount_pct / 100));
+      document.getElementById("summaryPages").textContent = effectivePages; document.getElementById("totalPrice").textContent = subtotal;
+    }
 
-function jsonResponse(obj) {
-  return ContentService.createTextOutput(JSON.stringify(obj))
-    .setMimeType(ContentService.MimeType.JSON);
-}
+    function startAdminAutoSync() { stopAdminAutoSync(); if (!currentShop) return; adminSyncTimer = setInterval(() => { if (!document.getElementById("view-admin").classList.contains("hidden")) loadJobs(true); }, 5000); }
+    function stopAdminAutoSync() { if (adminSyncTimer) { clearInterval(adminSyncTimer); adminSyncTimer = null; } }
+    function updatePrinterStatusLine() {
+      const el = document.getElementById("printerStatusLine"); if (!el) return;
+      if (!detectedPrinters.length) { el.className = "text-xs font-semibold text-rose-600 mt-1"; el.textContent = "Printer status: No printer connected"; }
+      else { el.className = "text-xs font-semibold text-emerald-700 mt-1"; el.textContent = `Default printer: ${defaultPrinterName} (${detectedPrinters.length} connected)`; }
+    }
+    async function detectPcPrinters(showToastOnEmpty = false) {
+      try {
+        const res = await fetch(`${PRINT_AGENT_URL}/printers`, { cache: "no-store" }); const data = await res.json();
+        if (!data.success || !Array.isArray(data.printers) || !data.printers.length) { detectedPrinters = []; defaultPrinterName = ""; updatePrinterStatusLine(); if (showToastOnEmpty) showAlert("No printer connected", "error"); return []; }
+        detectedPrinters = data.printers; defaultPrinterName = data.defaultPrinter || data.printers[0].name; updatePrinterStatusLine(); return detectedPrinters;
+      } catch (_) { detectedPrinters = []; defaultPrinterName = ""; updatePrinterStatusLine(); if (showToastOnEmpty) showAlert("No printer connected", "error"); return []; }
+    }
+    function setPrintProgress(visible, pct = 0, text = "") {
+      const box = document.getElementById("printProgressBox"); if (!box) return;
+      box.classList.toggle("hidden", !visible); document.getElementById("printProgressBar").style.width = `${pct}%`;
+      document.getElementById("printProgressPct").textContent = `${pct}%`; if (text) document.getElementById("printProgressText").textContent = text;
+    }
+    function syncSubmitButtonState() {
+      const isLocked = currentShop ? (currentShop.plan_status === "TRIAL" && Number(currentShop.jobs_used) >= Number(currentShop.job_limit)) || currentShop.plan_status === "EXPIRED" : false;
+      const btn = document.getElementById("submitJobBtn"); const canSubmit = !isLocked && docState.valid;
+      btn.disabled = !canSubmit; btn.classList.toggle("opacity-50", !canSubmit);
+    }
+    function resetCustomerFormAfterSubmit() {
+      rawPageCanvases = []; cleanPageDataUrls = []; docState = { fileName: "", pages: 0, valid: false };
+      ["custName", "galleryInput", "fileInput", "phonePeUtrInput"].forEach(id => (document.getElementById(id).value = ""));
+      document.getElementById("copiesInput").value = "1"; document.getElementById("pageRangeInput").value = "ALL";
+      document.getElementById("progressWrap").classList.add("hidden"); document.getElementById("metaFileName").classList.add("hidden");
+      document.getElementById("metaPages").textContent = ""; document.getElementById("downloadPdfBtn").disabled = true;
+      document.getElementById("cropBtn").disabled = true;
+      document.getElementById("previewContainer").innerHTML = "Upload a dark or blurry photo/PDF to crop &amp; auto-clean.";
+      recalcPrice(); syncSubmitButtonState();
+    }
+    function showAlert(msg, type = "info") {
+      const box = document.getElementById("alertBox"); const inner = document.getElementById("alertInner");
+      const styles = { info: "bg-indigo-50 border-indigo-200 text-indigo-900", success: "bg-emerald-50 border-emerald-200 text-emerald-900", error: "bg-rose-50 border-rose-200 text-rose-900" };
+      inner.className = `p-3 rounded-2xl border text-xs sm:text-sm font-medium flex items-center justify-between gap-3 ${styles[type] || styles.info}`;
+      document.getElementById("alertMessage").textContent = msg; box.classList.remove("hidden");
+    }
+    function hideAlert() { document.getElementById("alertBox").classList.add("hidden"); }
+    function switchTab(tab) {
+      if (tab === "admin" && !currentShop) { showAlert("Pehle Shop Login ya Register karein.", "error"); tab = "auth"; }
+      ["auth", "customer", "admin"].forEach(t => {
+        document.getElementById(`view-${t}`).classList.toggle("hidden", t !== tab);
+        const btn = document.getElementById(`tab-${t}`);
+        if (btn && !btn.classList.contains("hidden") && t !== "customer") btn.className = t === tab ? "px-3 py-2 rounded-xl text-xs font-semibold bg-indigo-600 text-white" : "px-3 py-2 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-white";
+      });
+      if (tab === "admin" && currentShop) { renderAdminHeader(); renderCounterQr(); loadSettingsForShop(currentShop.shop_id); loadJobs(); startAdminAutoSync(); }
+      else stopAdminAutoSync();
+    }
+    function setAuthMode(mode) {
+      const isLogin = mode === "login";
+      document.getElementById("loginForm").classList.toggle("hidden", !isLogin); document.getElementById("registerForm").classList.toggle("hidden", isLogin);
+      document.getElementById("authModeLogin").className = isLogin ? "flex-1 py-2.5 rounded-xl text-sm font-semibold bg-white shadow-sm" : "flex-1 py-2.5 rounded-xl text-sm font-semibold text-slate-600";
+      document.getElementById("authModeRegister").className = !isLogin ? "flex-1 py-2.5 rounded-xl text-sm font-semibold bg-white shadow-sm" : "flex-1 py-2.5 rounded-xl text-sm font-semibold text-slate-600";
+    }
+    function renderAdminHeader() {
+      if (!currentShop) return;
+      document.getElementById("adminShopTitle").textContent = `${currentShop.shop_name} (${currentShop.shop_id})`;
+      document.getElementById("adminShopMeta").textContent = `Owner: ${currentShop.owner_name || "N/A"} • Phone: ${currentShop.phone || "N/A"} • Plan: ${currentShop.plan_status} (${currentShop.jobs_used}/${currentShop.job_limit} jobs)`;
+      updatePrinterStatusLine();
+    }
+    function updateShopUI() {
+      const badge = document.getElementById("shopBadge"); const logoutBtn = document.getElementById("logoutBtn");
+      const adminTab = document.getElementById("tab-admin"); const authTab = document.getElementById("tab-auth");
+      const upgradeBtn = document.getElementById("headerUpgradeBtn"); const lockBanner = document.getElementById("lockBanner");
+      if (!currentShop) { badge.classList.add("hidden"); logoutBtn.classList.add("hidden"); adminTab.classList.add("hidden"); upgradeBtn.classList.add("hidden"); authTab.classList.remove("hidden"); lockBanner.classList.add("hidden"); syncSubmitButtonState(); return; }
+      badge.classList.remove("hidden"); logoutBtn.classList.remove("hidden"); adminTab.classList.remove("hidden"); upgradeBtn.classList.remove("hidden"); authTab.classList.add("hidden");
+      document.getElementById("shopIdText").textContent = currentShop.shop_id; document.getElementById("planBadge").textContent = currentShop.plan_status;
+      document.getElementById("trialCounterText").textContent = `${currentShop.jobs_used}/${currentShop.job_limit} jobs`; document.getElementById("custShopId").value = currentShop.shop_id;
+      renderAdminHeader();
+      const isLocked = (currentShop.plan_status === "TRIAL" && Number(currentShop.jobs_used) >= Number(currentShop.job_limit)) || currentShop.plan_status === "EXPIRED";
+      lockBanner.classList.toggle("hidden", !isLocked); syncSubmitButtonState(); localStorage.setItem("soumya_kiosk_shop", JSON.stringify(currentShop));
+    }
+    async function handleRegister(e) {
+      e.preventDefault(); const btn = document.getElementById("registerBtn"); btn.disabled = true;
+      try {
+        const res = await callBackend({ action: "REGISTER_SHOP", shop_name: document.getElementById("regShopName").value.trim(), owner_name: document.getElementById("regOwnerName").value.trim(), phone: document.getElementById("regPhone").value.trim(), password: document.getElementById("regPassword").value });
+        if (!res.success) return showAlert(res.error || "Registration failed", "error");
+        currentShop = res.shop; updateShopUI(); showAlert(`Shop registered! ID: ${currentShop.shop_id}`, "success"); switchTab("admin");
+      } catch (err) { showAlert("Network error: " + err.message, "error"); } finally { btn.disabled = false; }
+    }
+    async function handleLogin(e) {
+      e.preventDefault(); const btn = document.getElementById("loginBtn"); btn.disabled = true;
+      try {
+        const res = await callBackend({ action: "LOGIN_SHOP", phone: document.getElementById("loginPhone").value.trim(), password: document.getElementById("loginPassword").value });
+        if (!res.success) return showAlert(res.error || "Login failed", "error");
+        currentShop = res.shop; updateShopUI(); showAlert(`Welcome back, ${currentShop.shop_name}!`, "success"); switchTab("admin");
+      } catch (err) { showAlert("Network error: " + err.message, "error"); } finally { btn.disabled = false; }
+    }
+    function logoutShop() { stopAdminAutoSync(); currentShop = null; jobsCache = []; localStorage.removeItem("soumya_kiosk_shop"); updateShopUI(); setAuthMode("login"); switchTab("auth"); }
+    function openCustomerPortalForShop() { if (!currentShop) return; document.getElementById("custShopId").value = currentShop.shop_id; loadSettingsForShop(currentShop.shop_id); switchTab("customer"); }
+    function syncCustomerShop(shopId) {
+      const clean = (shopId || "").trim().toUpperCase(); document.getElementById("custShopId").value = clean; loadSettingsForShop(clean);
+      if (currentShop && currentShop.shop_id === clean) return;
+      callBackend({ action: "GET_SHOP_INFO", shop_id: clean }).then(res => { if (res.success && res.shop) { document.getElementById("lockBanner").classList.toggle("hidden", !res.shop.is_locked); document.getElementById("submitJobBtn").disabled = res.shop.is_locked || !docState.valid; } }).catch(() => {});
+    }
+    function setScanMode(mode) { scanMode = mode; ["DOC_SCAN", "BRIGHT_COLOR", "SHARP_BW"].forEach(m => { document.getElementById(`scan-${m}`).className = m === mode ? "py-2 rounded-xl border-2 border-indigo-600 bg-indigo-50 text-indigo-700 text-[11px] font-bold" : "py-2 rounded-xl border border-slate-200 text-[11px] font-bold"; }); processPagesForCleanPdf(); }
+    function setOption(group, val) { printOpts[group] = val; const map = { color: ["BW", "COLOR"], paper: ["A4", "LEGAL"], sides: ["SINGLE", "DOUBLE"] }; map[group].forEach(item => { document.getElementById(`opt-${group}-${item}`).className = item === val ? "touch-btn rounded-2xl border-2 border-indigo-600 bg-indigo-50 text-indigo-700 font-bold text-xs" : "touch-btn rounded-2xl border border-slate-200 font-bold text-xs"; }); if (group === "color" && val === "BW") setScanMode("SHARP_BW"); recalcPrice(); }
+    function parsePageRange(rangeStr, totalPages) {
+      const clean = (rangeStr || "ALL").trim().toUpperCase(); if (!clean || clean === "ALL") return totalPages;
+      const pages = new Set(); clean.split(",").forEach(part => { const p = part.trim(); if (p.includes("-")) { const [a, b] = p.split("-").map(Number); if (a && b && a <= b) for (let i = Math.max(1, a); i <= Math.min(totalPages, b); i++) pages.add(i); } else { const n = Number(p); if (n >= 1 && n <= totalPages) pages.add(n); } });
+      return pages.size || totalPages;
+    }
+    function enhanceCanvas_(srcCanvas, enabled, mode) {
+      const out = document.createElement("canvas"); const maxW = 1400; const scale = srcCanvas.width > maxW ? maxW / srcCanvas.width : 1;
+      out.width = Math.round(srcCanvas.width * scale); out.height = Math.round(srcCanvas.height * scale); const ctx = out.getContext("2d");
+      if (!enabled) { ctx.drawImage(srcCanvas, 0, 0, out.width, out.height); return out; }
+      if (mode === "SHARP_BW") ctx.filter = "grayscale(100%) contrast(185%) brightness(122%)"; else if (mode === "BRIGHT_COLOR") ctx.filter = "contrast(140%) brightness(118%) saturate(125%)"; else ctx.filter = "contrast(160%) brightness(120%) saturate(105%)";
+      ctx.drawImage(srcCanvas, 0, 0, out.width, out.height); ctx.filter = "none";
+      const imgData = ctx.getImageData(0, 0, out.width, out.height); const d = imgData.data;
+      for (let i = 0; i < d.length; i += 4) { const lum = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]; if (mode === "SHARP_BW") { const v = lum > 165 ? 255 : Math.max(0, (lum - 55) * 1.65); d[i] = d[i + 1] = d[i + 2] = v; } else if (lum > 215) { d[i] = d[i + 1] = d[i + 2] = 255; } }
+      ctx.putImageData(imgData, 0, 0); return out;
+    }
+    async function processPagesForCleanPdf() {
+      if (!rawPageCanvases.length) return; const enabled = document.getElementById("aiCleanToggle").checked; cleanPageDataUrls = [];
+      const preview = document.getElementById("previewContainer"); preview.innerHTML = "";
+      rawPageCanvases.forEach((rawCanvas, idx) => { const cleanCanvas = enhanceCanvas_(rawCanvas, enabled, scanMode); const dataUrl = cleanCanvas.toDataURL("image/jpeg", 0.9); cleanPageDataUrls.push({ dataUrl, width: cleanCanvas.width, height: cleanCanvas.height }); if (idx === 0) { const img = document.createElement("img"); img.src = dataUrl; img.className = "max-h-52 rounded-xl shadow object-contain"; preview.appendChild(img); } });
+      document.getElementById("downloadPdfBtn").disabled = cleanPageDataUrls.length === 0;
+    }
+    function downloadCleanPdf() {
+      if (!cleanPageDataUrls.length || !window.jspdf?.jsPDF) return; const { jsPDF } = window.jspdf; const isLegal = printOpts.paper === "LEGAL";
+      const pdf = new jsPDF({ unit: "pt", format: isLegal ? "legal" : "a4" });
+      cleanPageDataUrls.forEach((p, i) => { if (i > 0) pdf.addPage(isLegal ? "legal" : "a4"); const pw = pdf.internal.pageSize.getWidth(); const ph = pdf.internal.pageSize.getHeight(); const ratio = Math.min(pw / p.width, ph / p.height); pdf.addImage(p.dataUrl, "JPEG", (pw - p.width * ratio) / 2, (ph - p.height * ratio) / 2, p.width * ratio, p.height * ratio); });
+      pdf.save(`${(docState.fileName || "document").replace(/\.[^.]+$/, "")}-CLEAN.pdf`);
+    }
+    async function handleFileSelect(e) {
+      const file = e.target.files[0]; if (!file) return;
+      const allowed = ["application/pdf", "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "image/jpeg", "image/png"];
+      if (!allowed.includes(file.type) && !file.name.match(/\.(pdf|docx|jpg|jpeg|png)$/i)) return showAlert("Only PDF, DOCX, JPG, and PNG files are allowed.", "error");
+      if (file.size > 25 * 1024 * 1024) return showAlert("File size exceeds 25 MB limit.", "error");
+      document.getElementById("progressWrap").classList.remove("hidden"); rawPageCanvases = []; const baseName = file.name.replace(/\.[^.]+$/, "");
+      docState = { fileName: `${baseName}-CLEAN.pdf`, pages: 1, valid: true };
+      if (file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf")) {
+        const pdf = await pdfjsLib.getDocument({ data: await file.arrayBuffer() }).promise; const maxPages = Math.min(pdf.numPages, 25);
+        for (let p = 1; p <= maxPages; p++) { const page = await pdf.getPage(p); const viewport = page.getViewport({ scale: 1.5 }); const c = document.createElement("canvas"); c.width = viewport.width; c.height = viewport.height; await page.render({ canvasContext: c.getContext("2d"), viewport }).promise; rawPageCanvases.push(c); }
+        docState.pages = pdf.numPages;
+      } else if (file.type.startsWith("image/") || file.name.match(/\.(jpg|jpeg|png)$/i)) {
+        const img = new Image(); img.src = URL.createObjectURL(file); await new Promise((res, rej) => { img.onload = res; img.onerror = rej; });
+        const c = document.createElement("canvas"); c.width = img.naturalWidth; c.height = img.naturalHeight; c.getContext("2d").drawImage(img, 0, 0); rawPageCanvases.push(c); docState.pages = 1;
+      } else { document.getElementById("previewContainer").innerHTML = `<div class="p-3"><p class="font-bold text-slate-700">${file.name}</p></div>`; docState.fileName = file.name; }
+      await processPagesForCleanPdf();
+      document.getElementById("cropBtn").disabled = rawPageCanvases.length === 0;
+      const nameEl = document.getElementById("metaFileName"); nameEl.textContent = docState.fileName; nameEl.classList.remove("hidden");
+      document.getElementById("metaPages").textContent = `${docState.pages} pg`; recalcPrice(); syncSubmitButtonState(); e.target.value = "";
+    }
+    async function confirmAndSubmitJob() {
+      const shopId = (document.getElementById("custShopId").value || currentShop?.shop_id || "").trim().toUpperCase(); if (!shopId || !docState.valid) return;
+      const copies = Math.max(1, Number(document.getElementById("copiesInput").value) || 1); const pages = Number(document.getElementById("summaryPages").textContent) || 1;
+      const amount = Number(document.getElementById("totalPrice").textContent) || 0; const payRef = selectedPayMode === "PHONEPE" ? document.getElementById("phonePeUtrInput").value.trim() : "";
+      const btn = document.getElementById("confirmPaySubmitBtn"); btn.disabled = true;
+      try {
+        const res = await callBackend({ action: "CREATE_JOB", shop_id: shopId, customer_name: document.getElementById("custName").value.trim() || "Walk-in", file_name: docState.fileName, pages, color: printOpts.color, paper: printOpts.paper, sides: printOpts.sides, copies, amount, payment_mode: selectedPayMode, payment_ref: payRef });
+        if (!res.success) { closeCustomerPayModal(); if (res.code === "TRIAL_EXPIRED" || res.code === "PLAN_EXPIRED") { document.getElementById("lockBanner").classList.remove("hidden"); openPaymentModal(); } showAlert(res.error || "Failed", "error"); syncSubmitButtonState(); return; }
+        closeCustomerPayModal(); document.getElementById("jobReceiptCard").classList.remove("hidden"); document.getElementById("receiptStatusBadge").textContent = res.status || "PAYMENT_PENDING";
+        document.getElementById("createdJobId").textContent = res.job_id; const qrBox = document.getElementById("jobQrBox"); qrBox.innerHTML = ""; new QRCode(qrBox, { text: `${shopId}:${res.job_id}`, width: 140, height: 140 });
+        if (currentShop && currentShop.shop_id === shopId) { currentShop.jobs_used = Number(currentShop.jobs_used) + 1; updateShopUI(); }
+        resetCustomerFormAfterSubmit(); showAlert(`Submitted successfully! Job ${res.job_id} (${selectedPayMode} • ₹${amount}).`, "success");
+      } catch (err) { showAlert("Network error: " + err.message, "error"); syncSubmitButtonState(); } finally { btn.disabled = false; }
+    }
+    function renderCounterQr() { if (!currentShop) return; const url = `${window.location.origin}${window.location.pathname}?shop=${encodeURIComponent(currentShop.shop_id)}`; document.getElementById("counterQrUrl").textContent = url; const box = document.getElementById("counterQrBox"); box.innerHTML = ""; new QRCode(box, { text: url, width: 180, height: 180 }); }
+    function downloadCounterQr() { const canvas = document.querySelector("#counterQrBox canvas"); if (!canvas) return; const a = document.createElement("a"); a.href = canvas.toDataURL("image/png"); a.download = `${currentShop?.shop_id || "kiosk"}-qr.png`; a.click(); }
+    function setFilter(filter) { currentFilter = filter; document.querySelectorAll(".filter-btn").forEach(btn => { btn.className = btn.dataset.filter === filter ? "filter-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-900 text-white" : "filter-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700"; }); renderJobsTable(); }
+    async function loadJobs(silent = false) {
+      if (!currentShop || isSyncingJobs) return; isSyncingJobs = true;
+      try { if (!silent) await detectPcPrinters(false); const res = await callBackend({ action: "GET_JOBS", shop_id: currentShop.shop_id }); if (res.success) { jobsCache = res.jobs || []; updateKPIs(); renderDaywiseHisab(); renderJobsTable(); document.getElementById("liveSyncStatus").textContent = `Live sync: every 5 sec • Last: ${new Date().toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", second: "2-digit" })}`; } }
+      catch (err) { if (!silent) showAlert("Failed to load jobs: " + err.message, "error"); } finally { isSyncingJobs = false; }
+    }
+    function updateKPIs() { const c = s => jobsCache.filter(j => j.status === s).length; document.getElementById("kpiTotal").textContent = jobsCache.length; document.getElementById("kpiPending").textContent = c("PAYMENT_PENDING") + c("PHONEPE_PENDING"); document.getElementById("kpiApproved").textContent = c("APPROVED"); document.getElementById("kpiPrinting").textContent = c("PRINTING"); document.getElementById("kpiCompleted").textContent = c("COMPLETED"); document.getElementById("kpiDisapproved").textContent = c("DISAPPROVED"); }
+    function renderJobsTable() {
+      const q = (document.getElementById("searchJobs").value || "").toLowerCase(); const rows = jobsCache.filter(j => (currentFilter === "ALL" || j.status === currentFilter) && (!q || String(j.job_id).toLowerCase().includes(q) || String(j.file_name).toLowerCase().includes(q)));
+      const tbody = document.getElementById("jobsTableBody"); if (!rows.length) { tbody.innerHTML = `<tr><td colspan="5" class="py-8 text-center text-slate-400">No print jobs found.</td></tr>`; return; }
+      tbody.innerHTML = rows.map(j => {
+        let printerSelect = ""; let activePrinter = j.printer_name || defaultPrinterName || "No printer connected";
+        if (!detectedPrinters.length) printerSelect = `<div class="text-[11px] font-semibold text-rose-600 mt-1">No printer connected</div>`;
+        else { const selected = detectedPrinters.some(p => p.name === j.printer_name) ? j.printer_name : defaultPrinterName; activePrinter = selected; printerSelect = `<select id="printer-select-${j.job_id}" onchange="assignPrinter('${j.job_id}', this.value)" class="mt-1.5 text-xs px-2 py-1 rounded-lg border border-slate-300 bg-slate-50">${detectedPrinters.map(p => `<option value="${p.name}" ${p.name === selected ? "selected" : ""}>${p.name}${p.isDefault ? " (Default)" : ""}</option>`).join("")}</select>`; }
+        let statusBadge = `<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-slate-100">${j.status}</span>`;
+        if (j.status === "PRINTING") statusBadge = `<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-indigo-100 text-indigo-800">PRINTING</span><div class="text-[11px] font-semibold text-indigo-700 mt-1">Printer: ${activePrinter}</div>`;
+        else if (j.status === "DISAPPROVED") statusBadge = `<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-rose-100 text-rose-800">DISAPPROVED</span>`;
+        const payTag = `<div class="text-[11px] font-semibold text-slate-500">${j.payment_mode || "CASH"}${j.payment_ref ? ` • ${j.payment_ref}` : ""}</div>`;
+        let actionButtons = (j.status === "PAYMENT_PENDING" || j.status === "PHONEPE_PENDING") ? `<button onclick="approveCashWithPrinter('${j.job_id}')" class="px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-semibold">Approve Payment</button><button onclick="changeStatus('${j.job_id}','DISAPPROVED')" class="px-2.5 py-1.5 rounded-lg bg-amber-100 text-amber-800 text-xs font-semibold">Disapprove</button>` : j.status === "APPROVED" ? `<button onclick="startPrintJob('${j.job_id}')" class="px-3 py-1.5 rounded-lg bg-indigo-600 text-white text-xs font-semibold">Start Print</button><button onclick="changeStatus('${j.job_id}','DISAPPROVED')" class="px-2.5 py-1.5 rounded-lg bg-amber-100 text-amber-800 text-xs font-semibold">Disapprove</button>` : j.status === "PRINTING" ? `<button onclick="changeStatus('${j.job_id}','COMPLETED')" class="px-3 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-semibold">Complete</button>` : `<span class="text-xs text-slate-500 font-semibold">${j.status}</span>`;
+        const deleteBtn = `<button onclick="deleteJobRow('${j.job_id}')" class="px-2.5 py-1.5 rounded-lg bg-rose-600 text-white text-xs font-semibold">Delete</button>`;
+        return `<tr><td class="py-3 pr-3 font-mono font-bold text-indigo-700">${j.job_id}</td><td class="py-3 pr-3"><div class="font-semibold text-slate-800">${j.file_name}</div><div class="text-xs text-slate-500">${j.pages}p • ${j.color} • ${j.paper} • ${j.sides} • x${j.copies}</div>${printerSelect}</td><td class="py-3 pr-3 font-semibold">₹${j.amount}${payTag}</td><td class="py-3 pr-3">${statusBadge}</td><td class="py-3 text-right space-x-1 whitespace-nowrap">${actionButtons} ${deleteBtn}</td></tr>`;
+      }).join("");
+    }
+    async function assignPrinter(jobId, printerName) { if (!currentShop) return; const res = await callBackend({ action: "ASSIGN_PRINTER", shop_id: currentShop.shop_id, job_id: jobId, printer_name: printerName }); if (res.success) { showAlert(`${jobId} assigned to ${printerName}`, "success"); loadJobs(); } }
+    async function approveCashWithPrinter(jobId) { const printers = await detectPcPrinters(true); if (!printers.length) return; const job = jobsCache.find(x => x.job_id === jobId); await assignPrinter(jobId, job?.printer_name || defaultPrinterName || printers[0].name); await changeStatus(jobId, "APPROVED"); }
+    async function startPrintJob(jobId) {
+      const printers = await detectPcPrinters(true); if (!printers.length) return showAlert("No printer connected", "error");
+      const job = jobsCache.find(x => x.job_id === jobId); const chosenPrinter = (document.getElementById(`printer-select-${jobId}`)?.value) || job?.printer_name || defaultPrinterName || printers[0].name;
+      setPrintProgress(true, 15, `Connecting to ${chosenPrinter}...`); await assignPrinter(jobId, chosenPrinter); await changeStatus(jobId, "PRINTING");
+      setPrintProgress(true, 45, `Sending ${jobId} to ${chosenPrinter}...`);
+      try { const pRes = await fetch(`${PRINT_AGENT_URL}/print`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ jobId, printerName: chosenPrinter }) }); const pData = await pRes.json(); if (!pData.success) { setPrintProgress(false); await changeStatus(jobId, "APPROVED"); return showAlert("No printer connected", "error"); } } catch (_) { setPrintProgress(false); await changeStatus(jobId, "APPROVED"); return showAlert("No printer connected", "error"); }
+      setPrintProgress(true, 85, `Printing on ${chosenPrinter}...`); await new Promise(r => setTimeout(r, 900)); setPrintProgress(true, 100, `Completed on ${chosenPrinter}`); await changeStatus(jobId, "COMPLETED"); setTimeout(() => setPrintProgress(false), 1800);
+    }
+    async function deleteJobRow(jobId) { if (!currentShop || !confirm(`Delete job ${jobId}?`)) return; const res = await callBackend({ action: "DELETE_JOB", shop_id: currentShop.shop_id, job_id: jobId }); if (!res.success) return showAlert(res.error || "Delete failed", "error"); showAlert(`${jobId} deleted.`, "success"); loadJobs(); }
+    async function changeStatus(jobId, status) { if (!currentShop) return; const res = await callBackend({ action: "UPDATE_JOB_STATUS", shop_id: currentShop.shop_id, job_id: jobId, status }); if (!res.success) return showAlert(res.error || "Status update failed", "error"); showAlert(`${jobId} updated to ${status}`, "success"); loadJobs(); }
+    function openPaymentModal() {
+      const shopId = currentShop?.shop_id || document.getElementById("custShopId").value.trim().toUpperCase();
+      const amtInput = document.getElementById("payAmount"); if (!amtInput.value) amtInput.value = "999";
+      const box = document.getElementById("lastPaymentBox"); const saved = shopId ? localStorage.getItem(`soumya_last_payment_${shopId}`) : null;
+      if (saved) { const last = JSON.parse(saved); box.textContent = `Last request: ${last.payment_id} • ₹${last.amount} • UTR: ${last.utr_ref} • ${last.status}`; box.classList.remove("hidden"); } else box.classList.add("hidden");
+      document.getElementById("paymentModal").classList.remove("hidden");
+    }
+    function closePaymentModal() { document.getElementById("paymentModal").classList.add("hidden"); }
+    async function submitPaymentRequest(e) {
+      e.preventDefault(); const shopId = currentShop?.shop_id || document.getElementById("custShopId").value.trim().toUpperCase(); if (!shopId) return showAlert("Shop ID required", "error");
+      const amount = Number(document.getElementById("payAmount").value); const utrRef = document.getElementById("payUtr").value.trim();
+      const res = await callBackend({ action: "SUBMIT_PAYMENT_REQUEST", shop_id: shopId, amount, utr_ref: utrRef });
+      if (!res.success) return showAlert(res.error || "Request failed", "error");
+      localStorage.setItem(`soumya_last_payment_${shopId}`, JSON.stringify({ payment_id: res.payment_id, amount, utr_ref: utrRef, status: "PENDING_VERIFICATION" }));
+      document.getElementById("payUtr").value = ""; closePaymentModal(); showAlert(`${res.payment_id} (₹${amount}) submitted!`, "success");
+      if (!res.whatsapp_sent && res.whatsapp_url) window.open(res.whatsapp_url, "_blank", "noopener,noreferrer");
+    }
+
+    (function init() {
+      const qrShop = new URLSearchParams(window.location.search).get("shop");
+      applySettingsToUI(); updateShopUI();
+      if (qrShop) { document.getElementById("custShopId").value = qrShop.toUpperCase(); syncCustomerShop(qrShop); switchTab("customer"); }
+      else if (currentShop) { loadSettingsForShop(currentShop.shop_id); switchTab("admin"); }
+      else switchTab("auth");
+    })();
+  </script>
+</body>
+</html>
