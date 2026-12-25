@@ -129,9 +129,7 @@
               <h2 class="text-lg font-bold mt-1">Instant Print</h2>
             </div>
             <div class="flex items-center gap-2">
-              <button type="button" onclick="saveCustomerLauncher()" class="px-2.5 py-1.5 rounded-xl bg-emerald-500 text-slate-950 text-[11px] font-extrabold">
-                Save Shortcut
-              </button>
+              <button type="button" onclick="saveCustomerLauncher()" class="px-2.5 py-1.5 rounded-xl bg-emerald-500 text-slate-950 text-[11px] font-extrabold">Save Shortcut</button>
               <div class="bg-white/10 rounded-2xl px-3 py-1.5 text-right">
                 <div class="text-[10px] text-indigo-200 uppercase">Shop ID</div>
                 <input type="text" id="custShopId" placeholder="SHP-1001" onchange="syncCustomerShop(this.value)" class="w-20 bg-transparent text-white font-mono text-xs font-bold text-right focus:outline-none" />
@@ -193,12 +191,8 @@
             </div>
 
             <div class="grid grid-cols-2 gap-2">
-              <button type="button" onclick="openCropModal()" id="cropBtn" disabled class="w-full py-2.5 rounded-2xl bg-indigo-600 disabled:opacity-40 text-white text-xs font-bold">
-                Crop Image
-              </button>
-              <button type="button" onclick="downloadCleanPdf()" id="downloadPdfBtn" disabled class="w-full py-2.5 rounded-2xl bg-slate-900 disabled:opacity-40 text-white text-xs font-bold">
-                Download Clean PDF
-              </button>
+              <button type="button" onclick="openCropModal()" id="cropBtn" disabled class="w-full py-2.5 rounded-2xl bg-indigo-600 disabled:opacity-40 text-white text-xs font-bold">Crop Image</button>
+              <button type="button" onclick="downloadCleanPdf()" id="downloadPdfBtn" disabled class="w-full py-2.5 rounded-2xl bg-slate-900 disabled:opacity-40 text-white text-xs font-bold">Download Clean PDF</button>
             </div>
           </div>
 
@@ -262,9 +256,7 @@
             <div class="text-[11px] text-slate-400"><span id="summaryPages">0</span> pages • Clean PDF</div>
             <div class="text-xl font-extrabold">₹<span id="totalPrice">0</span></div>
           </div>
-          <button onclick="openCustomerPaymentModal()" id="submitJobBtn" disabled class="touch-btn px-5 rounded-2xl bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-extrabold text-sm opacity-50">
-            Submit Job
-          </button>
+          <button onclick="openCustomerPaymentModal()" id="submitJobBtn" disabled class="touch-btn px-5 rounded-2xl bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-extrabold text-sm opacity-50">Submit Job</button>
         </div>
       </div>
     </section>
@@ -280,25 +272,15 @@
           <p id="liveSyncStatus" class="text-[11px] text-emerald-700 font-semibold mt-0.5">Live sync: every 5 sec</p>
         </div>
         <div class="flex flex-wrap gap-2 no-print">
-          <button onclick="openPaymentModal()" class="touch-btn px-4 py-2 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold">
-            Upgrade the plan
-          </button>
-          <button onclick="detectPcPrinters(true).then(() => renderJobsTable())" class="touch-btn px-4 py-2 rounded-2xl bg-indigo-50 text-indigo-700 text-sm font-semibold">
-            Detect PC Printers
-          </button>
-          <button onclick="openCustomerPortalForShop()" class="touch-btn px-4 py-2 rounded-2xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold">
-            Open My Customer App
-          </button>
+          <button onclick="openPaymentModal()" class="touch-btn px-4 py-2 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold">Upgrade the plan</button>
+          <button onclick="detectPcPrinters(true).then(() => renderJobsTable())" class="touch-btn px-4 py-2 rounded-2xl bg-indigo-50 text-indigo-700 text-sm font-semibold">Detect PC Printers</button>
+          <button onclick="openCustomerPortalForShop()" class="touch-btn px-4 py-2 rounded-2xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold">Open My Customer App</button>
         </div>
       </div>
 
       <div class="flex flex-wrap gap-2 no-print">
-        <button onclick="switchAdminSubTab('jobs')" id="adminSubJobsBtn" class="touch-btn px-5 py-2.5 rounded-2xl text-sm font-bold bg-slate-900 text-white">
-          Jobs &amp; Day-wise Report
-        </button>
-        <button onclick="switchAdminSubTab('settings')" id="adminSubSettingsBtn" class="touch-btn px-5 py-2.5 rounded-2xl text-sm font-bold bg-white border border-slate-200 text-slate-700">
-          Settings (PhonePe &amp; Price)
-        </button>
+        <button onclick="switchAdminSubTab('jobs')" id="adminSubJobsBtn" class="touch-btn px-5 py-2.5 rounded-2xl text-sm font-bold bg-slate-900 text-white">Jobs &amp; Day-wise Report</button>
+        <button onclick="switchAdminSubTab('settings')" id="adminSubSettingsBtn" class="touch-btn px-5 py-2.5 rounded-2xl text-sm font-bold bg-white border border-slate-200 text-slate-700">Settings (PhonePe &amp; Price)</button>
       </div>
 
       <div id="admin-sub-jobs" class="space-y-6">
@@ -532,6 +514,7 @@
     const DEVELOPER_WHATSAPP_NUMBER = "919776016457";
     pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
 
+    const isCustomerQrMode = Boolean(new URLSearchParams(window.location.search).get("shop"));
     let currentShop = JSON.parse(localStorage.getItem("soumya_kiosk_shop") || "null");
     let shopSettings = { phonepe_upi: DEFAULT_UPI_ID, bw_rate: 2, color_rate: 10, legal_extra: 1, double_discount_pct: 10 };
     let jobsCache = [];
@@ -550,6 +533,10 @@
     let cropperInstance = null;
 
     window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); deferredInstallPrompt = e; });
+
+    function hasValidAdminSession_() {
+      return Boolean(currentShop && currentShop.shop_id && currentShop.session_token && !isCustomerQrMode);
+    }
 
     function openCropModal() {
       if (!rawPageCanvases.length) return showAlert("Pehle image ya PDF upload karein.", "error");
@@ -591,7 +578,12 @@
 
     async function callBackend(payload) {
       const res = await fetch(API_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(payload) });
-      return await res.json();
+      const data = await res.json();
+      if (data && data.code === "UNAUTHORIZED") {
+        logoutShop();
+        showAlert("Admin session expire ho gaya. Dobara login karein.", "error");
+      }
+      return data;
     }
 
     function switchAdminSubTab(sub) {
@@ -627,7 +619,7 @@
     }
 
     async function saveSettingsTab(e) {
-      e.preventDefault(); if (!currentShop) return;
+      e.preventDefault(); if (!hasValidAdminSession_()) return;
       const btn = document.getElementById("saveSettingsBtn"); btn.disabled = true; btn.textContent = "Saving...";
       const next = {
         phonepe_upi: document.getElementById("cfgPhonePeUpi").value.trim() || DEFAULT_UPI_ID,
@@ -637,12 +629,15 @@
         double_discount_pct: Math.min(90, Math.max(0, Number(document.getElementById("cfgDoubleDisc").value) || 0))
       };
       try {
-        const res = await callBackend({ action: "SAVE_SETTINGS", shop_id: currentShop.shop_id, ...next });
-        shopSettings = next; localStorage.setItem(`soumya_settings_${currentShop.shop_id}`, JSON.stringify(shopSettings)); applySettingsToUI();
-        showAlert(res.success ? "Settings saved." : "Settings saved locally.", res.success ? "success" : "info");
+        const res = await callBackend({ action: "SAVE_SETTINGS", shop_id: currentShop.shop_id, session_token: currentShop.session_token, ...next });
+        if (res.success) {
+          shopSettings = next;
+          localStorage.setItem(`soumya_settings_${currentShop.shop_id}`, JSON.stringify(shopSettings));
+          applySettingsToUI();
+          showAlert("Settings saved.", "success");
+        } else showAlert(res.error || "Save failed.", "error");
       } catch (err) {
-        shopSettings = next; localStorage.setItem(`soumya_settings_${currentShop.shop_id}`, JSON.stringify(shopSettings)); applySettingsToUI();
-        showAlert("Saved locally; backend error: " + err.message, "error");
+        showAlert("Backend error: " + err.message, "error");
       } finally { btn.disabled = false; btn.textContent = "Save Settings"; }
     }
 
@@ -708,7 +703,7 @@
       document.getElementById("summaryPages").textContent = effectivePages; document.getElementById("totalPrice").textContent = subtotal;
     }
 
-    function startAdminAutoSync() { stopAdminAutoSync(); if (!currentShop) return; adminSyncTimer = setInterval(() => { if (!document.getElementById("view-admin").classList.contains("hidden")) loadJobs(true); }, 5000); }
+    function startAdminAutoSync() { stopAdminAutoSync(); if (!hasValidAdminSession_()) return; adminSyncTimer = setInterval(() => { if (!document.getElementById("view-admin").classList.contains("hidden")) loadJobs(true); }, 5000); }
     function stopAdminAutoSync() { if (adminSyncTimer) { clearInterval(adminSyncTimer); adminSyncTimer = null; } }
     function updatePrinterStatusLine() {
       const el = document.getElementById("printerStatusLine"); if (!el) return;
@@ -750,16 +745,23 @@
       document.getElementById("alertMessage").textContent = msg; box.classList.remove("hidden");
     }
     function hideAlert() { document.getElementById("alertBox").classList.add("hidden"); }
+
     function switchTab(tab) {
-      if (tab === "admin" && !currentShop) { showAlert("Pehle Shop Login ya Register karein.", "error"); tab = "auth"; }
+      if (tab === "admin" && !hasValidAdminSession_()) {
+        showAlert("Admin Counter sirf authenticated shopkeeper ke liye hai.", "error");
+        tab = isCustomerQrMode ? "customer" : "auth";
+      }
       ["auth", "customer", "admin"].forEach(t => {
         document.getElementById(`view-${t}`).classList.toggle("hidden", t !== tab);
         const btn = document.getElementById(`tab-${t}`);
-        if (btn && !btn.classList.contains("hidden") && t !== "customer") btn.className = t === tab ? "px-3 py-2 rounded-xl text-xs font-semibold bg-indigo-600 text-white" : "px-3 py-2 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-white";
+        if (btn && !btn.classList.contains("hidden") && t !== "customer") {
+          btn.className = t === tab ? "px-3 py-2 rounded-xl text-xs font-semibold bg-indigo-600 text-white" : "px-3 py-2 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-white";
+        }
       });
-      if (tab === "admin" && currentShop) { renderAdminHeader(); renderCounterQr(); loadSettingsForShop(currentShop.shop_id); loadJobs(); startAdminAutoSync(); }
+      if (tab === "admin" && hasValidAdminSession_()) { renderAdminHeader(); renderCounterQr(); loadSettingsForShop(currentShop.shop_id); loadJobs(); startAdminAutoSync(); }
       else stopAdminAutoSync();
     }
+
     function setAuthMode(mode) {
       const isLogin = mode === "login";
       document.getElementById("loginForm").classList.toggle("hidden", !isLogin); document.getElementById("registerForm").classList.toggle("hidden", isLogin);
@@ -776,8 +778,13 @@
       const badge = document.getElementById("shopBadge"); const logoutBtn = document.getElementById("logoutBtn");
       const adminTab = document.getElementById("tab-admin"); const authTab = document.getElementById("tab-auth");
       const upgradeBtn = document.getElementById("headerUpgradeBtn"); const lockBanner = document.getElementById("lockBanner");
-      if (!currentShop) { badge.classList.add("hidden"); logoutBtn.classList.add("hidden"); adminTab.classList.add("hidden"); upgradeBtn.classList.add("hidden"); authTab.classList.remove("hidden"); lockBanner.classList.add("hidden"); syncSubmitButtonState(); return; }
-      badge.classList.remove("hidden"); logoutBtn.classList.remove("hidden"); adminTab.classList.remove("hidden"); upgradeBtn.classList.remove("hidden"); authTab.classList.add("hidden");
+      if (!hasValidAdminSession_()) {
+        badge.classList.add("hidden"); logoutBtn.classList.add("hidden"); adminTab.classList.add("hidden");
+        upgradeBtn.classList.add("hidden"); authTab.classList.toggle("hidden", isCustomerQrMode);
+        lockBanner.classList.add("hidden"); syncSubmitButtonState(); return;
+      }
+      badge.classList.remove("hidden"); logoutBtn.classList.remove("hidden"); adminTab.classList.remove("hidden");
+      upgradeBtn.classList.remove("hidden"); authTab.classList.add("hidden");
       document.getElementById("shopIdText").textContent = currentShop.shop_id; document.getElementById("planBadge").textContent = currentShop.plan_status;
       document.getElementById("trialCounterText").textContent = `${currentShop.jobs_used}/${currentShop.job_limit} jobs`; document.getElementById("custShopId").value = currentShop.shop_id;
       renderAdminHeader();
@@ -800,7 +807,7 @@
         currentShop = res.shop; updateShopUI(); showAlert(`Welcome back, ${currentShop.shop_name}!`, "success"); switchTab("admin");
       } catch (err) { showAlert("Network error: " + err.message, "error"); } finally { btn.disabled = false; }
     }
-    function logoutShop() { stopAdminAutoSync(); currentShop = null; jobsCache = []; localStorage.removeItem("soumya_kiosk_shop"); updateShopUI(); setAuthMode("login"); switchTab("auth"); }
+    function logoutShop() { stopAdminAutoSync(); currentShop = null; jobsCache = []; localStorage.removeItem("soumya_kiosk_shop"); updateShopUI(); setAuthMode("login"); switchTab(isCustomerQrMode ? "customer" : "auth"); }
     function openCustomerPortalForShop() { if (!currentShop) return; document.getElementById("custShopId").value = currentShop.shop_id; loadSettingsForShop(currentShop.shop_id); switchTab("customer"); }
     function syncCustomerShop(shopId) {
       const clean = (shopId || "").trim().toUpperCase(); document.getElementById("custShopId").value = clean; loadSettingsForShop(clean);
@@ -824,126 +831,60 @@
       for (let i = 0; i < d.length; i += 4) { const lum = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]; if (mode === "SHARP_BW") { const v = lum > 165 ? 255 : Math.max(0, (lum - 55) * 1.65); d[i] = d[i + 1] = d[i + 2] = v; } else if (lum > 215) { d[i] = d[i + 1] = d[i + 2] = 255; } }
       ctx.putImageData(imgData, 0, 0); return out;
     }
-
     function buildTwoSideSheetCanvas_(items) {
-      const sheet = document.createElement("canvas");
-      sheet.width = 1654;
-      sheet.height = 1169;
-      const ctx = sheet.getContext("2d");
-      ctx.fillStyle = "#ffffff";
-      ctx.fillRect(0, 0, sheet.width, sheet.height);
-
-      const slots = [
-        { x: 60, y: 160, w: 730, h: 840 },
-        { x: 864, y: 160, w: 730, h: 840 }
-      ];
-
+      const sheet = document.createElement("canvas"); sheet.width = 1654; sheet.height = 1169;
+      const ctx = sheet.getContext("2d"); ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, sheet.width, sheet.height);
+      const slots = [{ x: 60, y: 160, w: 730, h: 840 }, { x: 864, y: 160, w: 730, h: 840 }];
       items.slice(0, 2).forEach((item, idx) => {
-        const img = new Image();
-        img.src = item.dataUrl;
-        const slot = slots[idx];
+        const img = new Image(); img.src = item.dataUrl; const slot = slots[idx];
         const ratio = Math.min(slot.w / item.width, slot.h / item.height);
-        const dw = item.width * ratio;
-        const dh = item.height * ratio;
-        const dx = slot.x + (slot.w - dw) / 2;
-        const dy = slot.y + (slot.h - dh) / 2;
-        ctx.drawImage(img, dx, dy, dw, dh);
+        const dw = item.width * ratio; const dh = item.height * ratio;
+        ctx.drawImage(img, slot.x + (slot.w - dw) / 2, slot.y + (slot.h - dh) / 2, dw, dh);
       });
-
       return { dataUrl: sheet.toDataURL("image/jpeg", 0.92), width: sheet.width, height: sheet.height };
     }
-
     async function processPagesForCleanPdf() {
       if (!rawPageCanvases.length) return;
       const enabled = document.getElementById("aiCleanToggle").checked;
       const twoSideId = document.getElementById("twoSideIdToggle")?.checked;
-
-      const cleaned = rawPageCanvases.map((rawCanvas) => {
-        const cleanCanvas = enhanceCanvas_(rawCanvas, enabled, scanMode);
-        return { dataUrl: cleanCanvas.toDataURL("image/jpeg", 0.9), width: cleanCanvas.width, height: cleanCanvas.height };
-      });
-
-      if (twoSideId && cleaned.length >= 2) {
-        cleanPageDataUrls = [];
-        for (let i = 0; i < cleaned.length; i += 2) {
-          cleanPageDataUrls.push(buildTwoSideSheetCanvas_(cleaned.slice(i, i + 2)));
-        }
-        docState.pages = cleanPageDataUrls.length;
-      } else {
-        cleanPageDataUrls = cleaned;
-        docState.pages = rawPageCanvases.length;
-      }
-
-      const preview = document.getElementById("previewContainer");
-      preview.innerHTML = "";
-      const img = document.createElement("img");
-      img.src = cleanPageDataUrls[0].dataUrl;
-      img.className = "max-h-52 rounded-xl shadow object-contain";
-      preview.appendChild(img);
-
-      document.getElementById("metaPages").textContent = `${docState.pages} pg`;
-      document.getElementById("downloadPdfBtn").disabled = cleanPageDataUrls.length === 0;
-      recalcPrice();
+      const cleaned = rawPageCanvases.map(rawCanvas => { const cleanCanvas = enhanceCanvas_(rawCanvas, enabled, scanMode); return { dataUrl: cleanCanvas.toDataURL("image/jpeg", 0.9), width: cleanCanvas.width, height: cleanCanvas.height }; });
+      if (twoSideId && cleaned.length >= 2) { cleanPageDataUrls = []; for (let i = 0; i < cleaned.length; i += 2) cleanPageDataUrls.push(buildTwoSideSheetCanvas_(cleaned.slice(i, i + 2))); docState.pages = cleanPageDataUrls.length; }
+      else { cleanPageDataUrls = cleaned; docState.pages = rawPageCanvases.length; }
+      const preview = document.getElementById("previewContainer"); preview.innerHTML = "";
+      const img = document.createElement("img"); img.src = cleanPageDataUrls[0].dataUrl; img.className = "max-h-52 rounded-xl shadow object-contain"; preview.appendChild(img);
+      document.getElementById("metaPages").textContent = `${docState.pages} pg`; document.getElementById("downloadPdfBtn").disabled = cleanPageDataUrls.length === 0; recalcPrice();
     }
-
     function downloadCleanPdf() {
       if (!cleanPageDataUrls.length || !window.jspdf?.jsPDF) return;
-      const { jsPDF } = window.jspdf;
-      const twoSideId = document.getElementById("twoSideIdToggle")?.checked;
-      const isLegal = printOpts.paper === "LEGAL";
-      const format = twoSideId ? "a4" : (isLegal ? "legal" : "a4");
+      const { jsPDF } = window.jspdf; const twoSideId = document.getElementById("twoSideIdToggle")?.checked;
+      const format = twoSideId ? "a4" : (printOpts.paper === "LEGAL" ? "legal" : "a4");
       const orientation = twoSideId ? "landscape" : "portrait";
       const pdf = new jsPDF({ unit: "pt", format, orientation });
-
-      cleanPageDataUrls.forEach((p, i) => {
-        if (i > 0) pdf.addPage(format, orientation);
-        const pw = pdf.internal.pageSize.getWidth();
-        const ph = pdf.internal.pageSize.getHeight();
-        const ratio = Math.min(pw / p.width, ph / p.height);
-        pdf.addImage(p.dataUrl, "JPEG", (pw - p.width * ratio) / 2, (ph - p.height * ratio) / 2, p.width * ratio, p.height * ratio);
-      });
+      cleanPageDataUrls.forEach((p, i) => { if (i > 0) pdf.addPage(format, orientation); const pw = pdf.internal.pageSize.getWidth(); const ph = pdf.internal.pageSize.getHeight(); const ratio = Math.min(pw / p.width, ph / p.height); pdf.addImage(p.dataUrl, "JPEG", (pw - p.width * ratio) / 2, (ph - p.height * ratio) / 2, p.width * ratio, p.height * ratio); });
       pdf.save(`${(docState.fileName || "document").replace(/\.[^.]+$/, "")}-CLEAN.pdf`);
     }
-
     async function handleFileSelect(e) {
-      const files = Array.from(e.target.files || []);
-      if (!files.length) return;
+      const files = Array.from(e.target.files || []); if (!files.length) return;
       const allowed = ["application/pdf", "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "image/jpeg", "image/png"];
-      rawPageCanvases = [];
-      let totalPages = 0;
-
+      rawPageCanvases = []; let totalPages = 0;
       for (const file of files) {
         if (!allowed.includes(file.type) && !file.name.match(/\.(pdf|docx|jpg|jpeg|png)$/i)) { showAlert("Only PDF, DOCX, JPG, and PNG files are allowed.", "error"); continue; }
         if (file.size > 25 * 1024 * 1024) { showAlert(`${file.name} exceeds 25 MB limit.`, "error"); continue; }
         if (file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf")) {
-          const pdf = await pdfjsLib.getDocument({ data: await file.arrayBuffer() }).promise;
-          const maxPages = Math.min(pdf.numPages, 25);
-          for (let p = 1; p <= maxPages; p++) {
-            const page = await pdf.getPage(p); const viewport = page.getViewport({ scale: 1.5 });
-            const c = document.createElement("canvas"); c.width = viewport.width; c.height = viewport.height;
-            await page.render({ canvasContext: c.getContext("2d"), viewport }).promise; rawPageCanvases.push(c);
-          }
+          const pdf = await pdfjsLib.getDocument({ data: await file.arrayBuffer() }).promise; const maxPages = Math.min(pdf.numPages, 25);
+          for (let p = 1; p <= maxPages; p++) { const page = await pdf.getPage(p); const viewport = page.getViewport({ scale: 1.5 }); const c = document.createElement("canvas"); c.width = viewport.width; c.height = viewport.height; await page.render({ canvasContext: c.getContext("2d"), viewport }).promise; rawPageCanvases.push(c); }
           totalPages += pdf.numPages;
         } else if (file.type.startsWith("image/") || file.name.match(/\.(jpg|jpeg|png)$/i)) {
-          const img = new Image(); img.src = URL.createObjectURL(file);
-          await new Promise((res, rej) => { img.onload = res; img.onerror = rej; });
-          const c = document.createElement("canvas"); c.width = img.naturalWidth; c.height = img.naturalHeight;
-          c.getContext("2d").drawImage(img, 0, 0); rawPageCanvases.push(c); totalPages += 1;
+          const img = new Image(); img.src = URL.createObjectURL(file); await new Promise((res, rej) => { img.onload = res; img.onerror = rej; });
+          const c = document.createElement("canvas"); c.width = img.naturalWidth; c.height = img.naturalHeight; c.getContext("2d").drawImage(img, 0, 0); rawPageCanvases.push(c); totalPages += 1;
         }
       }
-
       if (!rawPageCanvases.length) return;
-      const baseName = files[0].name.replace(/\.[^.]+$/, "");
-      docState = { fileName: `${baseName}-CLEAN.pdf`, pages: totalPages, valid: true };
-      document.getElementById("progressWrap").classList.remove("hidden");
-      await processPagesForCleanPdf();
-      document.getElementById("cropBtn").disabled = false;
-      const nameEl = document.getElementById("metaFileName");
-      nameEl.textContent = files.length > 1 ? `${files.length} files (${docState.fileName})` : docState.fileName;
-      nameEl.classList.remove("hidden");
+      const baseName = files[0].name.replace(/\.[^.]+$/, ""); docState = { fileName: `${baseName}-CLEAN.pdf`, pages: totalPages, valid: true };
+      document.getElementById("progressWrap").classList.remove("hidden"); await processPagesForCleanPdf(); document.getElementById("cropBtn").disabled = false;
+      const nameEl = document.getElementById("metaFileName"); nameEl.textContent = files.length > 1 ? `${files.length} files (${docState.fileName})` : docState.fileName; nameEl.classList.remove("hidden");
       recalcPrice(); syncSubmitButtonState(); e.target.value = "";
     }
-
     async function confirmAndSubmitJob() {
       const shopId = (document.getElementById("custShopId").value || currentShop?.shop_id || "").trim().toUpperCase(); if (!shopId || !docState.valid) return;
       const copies = Math.max(1, Number(document.getElementById("copiesInput").value) || 1); const pages = Number(document.getElementById("summaryPages").textContent) || 1;
@@ -962,8 +903,8 @@
     function downloadCounterQr() { const canvas = document.querySelector("#counterQrBox canvas"); if (!canvas) return; const a = document.createElement("a"); a.href = canvas.toDataURL("image/png"); a.download = `${currentShop?.shop_id || "kiosk"}-qr.png`; a.click(); }
     function setFilter(filter) { currentFilter = filter; document.querySelectorAll(".filter-btn").forEach(btn => { btn.className = btn.dataset.filter === filter ? "filter-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-900 text-white" : "filter-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700"; }); renderJobsTable(); }
     async function loadJobs(silent = false) {
-      if (!currentShop || isSyncingJobs) return; isSyncingJobs = true;
-      try { if (!silent) await detectPcPrinters(false); const res = await callBackend({ action: "GET_JOBS", shop_id: currentShop.shop_id }); if (res.success) { jobsCache = res.jobs || []; updateKPIs(); renderDaywiseHisab(); renderJobsTable(); document.getElementById("liveSyncStatus").textContent = `Live sync: every 5 sec • Last: ${new Date().toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", second: "2-digit" })}`; } }
+      if (!hasValidAdminSession_() || isSyncingJobs) return; isSyncingJobs = true;
+      try { if (!silent) await detectPcPrinters(false); const res = await callBackend({ action: "GET_JOBS", shop_id: currentShop.shop_id, session_token: currentShop.session_token }); if (res.success) { jobsCache = res.jobs || []; updateKPIs(); renderDaywiseHisab(); renderJobsTable(); document.getElementById("liveSyncStatus").textContent = `Live sync: every 5 sec • Last: ${new Date().toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", second: "2-digit" })}`; } }
       catch (err) { if (!silent) showAlert("Failed to load jobs: " + err.message, "error"); } finally { isSyncingJobs = false; }
     }
     function updateKPIs() { const c = s => jobsCache.filter(j => j.status === s).length; document.getElementById("kpiTotal").textContent = jobsCache.length; document.getElementById("kpiPending").textContent = c("PAYMENT_PENDING") + c("PHONEPE_PENDING"); document.getElementById("kpiApproved").textContent = c("APPROVED"); document.getElementById("kpiPrinting").textContent = c("PRINTING"); document.getElementById("kpiCompleted").textContent = c("COMPLETED"); document.getElementById("kpiDisapproved").textContent = c("DISAPPROVED"); }
@@ -983,7 +924,7 @@
         return `<tr><td class="py-3 pr-3 font-mono font-bold text-indigo-700">${j.job_id}</td><td class="py-3 pr-3"><div class="font-semibold text-slate-800">${j.file_name}</div><div class="text-xs text-slate-500">${j.pages}p • ${j.color} • ${j.paper} • ${j.sides} • x${j.copies}</div>${printerSelect}</td><td class="py-3 pr-3 font-semibold">₹${j.amount}${payTag}</td><td class="py-3 pr-3">${statusBadge}</td><td class="py-3 text-right space-x-1 whitespace-nowrap">${actionButtons} ${deleteBtn}</td></tr>`;
       }).join("");
     }
-    async function assignPrinter(jobId, printerName) { if (!currentShop) return; const res = await callBackend({ action: "ASSIGN_PRINTER", shop_id: currentShop.shop_id, job_id: jobId, printer_name: printerName }); if (res.success) { showAlert(`${jobId} assigned to ${printerName}`, "success"); loadJobs(); } }
+    async function assignPrinter(jobId, printerName) { if (!hasValidAdminSession_()) return; const res = await callBackend({ action: "ASSIGN_PRINTER", shop_id: currentShop.shop_id, session_token: currentShop.session_token, job_id: jobId, printer_name: printerName }); if (res.success) { showAlert(`${jobId} assigned to ${printerName}`, "success"); loadJobs(); } }
     async function approveCashWithPrinter(jobId) { const printers = await detectPcPrinters(true); if (!printers.length) return; const job = jobsCache.find(x => x.job_id === jobId); await assignPrinter(jobId, job?.printer_name || defaultPrinterName || printers[0].name); await changeStatus(jobId, "APPROVED"); }
     async function startPrintJob(jobId) {
       const printers = await detectPcPrinters(true); if (!printers.length) return showAlert("No printer connected", "error");
@@ -993,8 +934,8 @@
       try { const pRes = await fetch(`${PRINT_AGENT_URL}/print`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ jobId, printerName: chosenPrinter }) }); const pData = await pRes.json(); if (!pData.success) { setPrintProgress(false); await changeStatus(jobId, "APPROVED"); return showAlert("No printer connected", "error"); } } catch (_) { setPrintProgress(false); await changeStatus(jobId, "APPROVED"); return showAlert("No printer connected", "error"); }
       setPrintProgress(true, 85, `Printing on ${chosenPrinter}...`); await new Promise(r => setTimeout(r, 900)); setPrintProgress(true, 100, `Completed on ${chosenPrinter}`); await changeStatus(jobId, "COMPLETED"); setTimeout(() => setPrintProgress(false), 1800);
     }
-    async function deleteJobRow(jobId) { if (!currentShop || !confirm(`Delete job ${jobId}?`)) return; const res = await callBackend({ action: "DELETE_JOB", shop_id: currentShop.shop_id, job_id: jobId }); if (!res.success) return showAlert(res.error || "Delete failed", "error"); showAlert(`${jobId} deleted.`, "success"); loadJobs(); }
-    async function changeStatus(jobId, status) { if (!currentShop) return; const res = await callBackend({ action: "UPDATE_JOB_STATUS", shop_id: currentShop.shop_id, job_id: jobId, status }); if (!res.success) return showAlert(res.error || "Status update failed", "error"); showAlert(`${jobId} updated to ${status}`, "success"); loadJobs(); }
+    async function deleteJobRow(jobId) { if (!hasValidAdminSession_() || !confirm(`Delete job ${jobId}?`)) return; const res = await callBackend({ action: "DELETE_JOB", shop_id: currentShop.shop_id, session_token: currentShop.session_token, job_id: jobId }); if (!res.success) return showAlert(res.error || "Delete failed", "error"); showAlert(`${jobId} deleted.`, "success"); loadJobs(); }
+    async function changeStatus(jobId, status) { if (!hasValidAdminSession_()) return; const res = await callBackend({ action: "UPDATE_JOB_STATUS", shop_id: currentShop.shop_id, session_token: currentShop.session_token, job_id: jobId, status }); if (!res.success) return showAlert(res.error || "Status update failed", "error"); showAlert(`${jobId} updated to ${status}`, "success"); loadJobs(); }
     function openPaymentModal() {
       const shopId = currentShop?.shop_id || document.getElementById("custShopId").value.trim().toUpperCase();
       const amtInput = document.getElementById("payAmount"); if (!amtInput.value) amtInput.value = "999";
@@ -1017,7 +958,7 @@
       const qrShop = new URLSearchParams(window.location.search).get("shop");
       applySettingsToUI(); updateShopUI();
       if (qrShop) { document.getElementById("custShopId").value = qrShop.toUpperCase(); syncCustomerShop(qrShop); switchTab("customer"); }
-      else if (currentShop) { loadSettingsForShop(currentShop.shop_id); switchTab("admin"); }
+      else if (hasValidAdminSession_()) { loadSettingsForShop(currentShop.shop_id); switchTab("admin"); }
       else switchTab("auth");
     })();
   </script>
