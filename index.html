@@ -716,7 +716,8 @@
       sheetItems = nextSheets;
       if (activeSlideIdx >= sheetItems.length) activeSlideIdx = 0;
       docState.pages = sheetItems.length;
-      document.getElementById("metaPages").textContent = `${docState.pages} pg`;
+      const metaPagesEl = document.getElementById("metaPages");
+      if (metaPagesEl) metaPagesEl.textContent = `${docState.pages} pg`;
       document.getElementById("downloadPdfBtn").disabled = sheetItems.length === 0;
       renderPreviewAndStrips_();
       recalcPrice();
@@ -861,7 +862,9 @@
       document.getElementById("copiesInput").value = "1"; document.getElementById("pageRangeInput").value = "ALL";
       document.getElementById("twoSideIdToggle").checked = false;
       document.getElementById("progressWrap").classList.add("hidden"); document.getElementById("metaFileName").classList.add("hidden");
-      document.getElementById("metaPages").textContent = ""; document.getElementById("downloadPdfBtn").disabled = true; document.getElementById("cropBtn").disabled = true;
+      const metaPagesEl = document.getElementById("metaPages");
+      if (metaPagesEl) metaPagesEl.textContent = "";
+      document.getElementById("downloadPdfBtn").disabled = true; document.getElementById("cropBtn").disabled = true;
       document.getElementById("previewContainer").innerHTML = "Upload multiple photos/PDF to crop, merge 2-side ID &amp; auto-clean.";
       renderPreviewAndStrips_(); recalcPrice(); syncSubmitButtonState();
     }
