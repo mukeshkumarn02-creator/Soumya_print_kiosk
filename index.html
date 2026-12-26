@@ -518,6 +518,7 @@
     let printOpts = { color: "BW", paper: "A4", sides: "SINGLE" };
     let selectedPayMode = "CASH";
     let scanMode = "DOC_SCAN";
+    let customerShopLocked = false;
 
     let docItems = [];
     let selectedSourceIdx = 0;
@@ -916,6 +917,7 @@
     function openCustomerPaymentModal() {
       const shopId = (document.getElementById("custShopId").value || currentShop?.shop_id || "").trim().toUpperCase();
       if (!shopId) return showAlert("Enter a valid Shop ID first.", "error"); if (!docState.valid) return showAlert("Please upload a document first.", "error");
+      if (customerShopLocked && !hasValidAdminSession_()) return showAlert("Shop ki service abhi temporarily paused hai. Kripya counter par sampark karein.", "error");
       document.getElementById("payModalAmount").textContent = Number(document.getElementById("totalPrice").textContent) || 0; selectCustomerPayMode("CASH"); document.getElementById("customerPayModal").classList.remove("hidden");
     }
     function closeCustomerPayModal() { document.getElementById("customerPayModal").classList.add("hidden"); }
@@ -955,7 +957,9 @@
     function setPrintProgress(visible, pct = 0, text = "") { const box = document.getElementById("printProgressBox"); if (!box) return; box.classList.toggle("hidden", !visible); document.getElementById("printProgressBar").style.width = `${pct}%`; document.getElementById("printProgressPct").textContent = `${pct}%`; if (text) document.getElementById("printProgressText").textContent = text; }
     function syncSubmitButtonState() {
       const shopId = (document.getElementById("custShopId")?.value || currentShop?.shop_id || "").trim();
-      const isLocked = currentShop ? (currentShop.plan_status === "TRIAL" && Number(currentShop.jobs_used) >= Number(currentShop.job_limit)) || currentShop.plan_status === "EXPIRED" : false;
+      const isLocked = hasValidAdminSession_()
+        ? ((currentShop.plan_status === "TRIAL" && Number(currentShop.jobs_used) >= Number(currentShop.job_limit)) || currentShop.plan_status === "EXPIRED")
+        : customerShopLocked;
       const btn = document.getElementById("submitJobBtn");
       const canSubmit = !isLocked && docState.valid && Boolean(shopId);
       btn.disabled = !canSubmit;
@@ -963,15 +967,61 @@
     }
     function showAlert(msg, type = "info") { const box = document.getElementById("alertBox"); const inner = document.getElementById("alertInner"); const styles = { info: "bg-indigo-50 border-indigo-200 text-indigo-900", success: "bg-emerald-50 border-emerald-200 text-emerald-900", error: "bg-rose-50 border-rose-200 text-rose-900" }; inner.className = `p-3 rounded-2xl border text-xs sm:text-sm font-medium flex items-center justify-between gap-3 ${styles[type] || styles.info}`; document.getElementById("alertMessage").textContent = msg; box.classList.remove("hidden"); }
     function hideAlert() { document.getElementById("alertBox").classList.add("hidden"); }
-    function switchTab(tab) { if (tab === "admin" && !hasValidAdminSession_()) { showAlert("Admin Counter sirf authenticated shopkeeper ke liye hai.", "error"); tab = isCustomerQrMode ? "customer" : "auth"; } ["auth", "customer", "admin"].forEach(t => { document.getElementById(`view-${t}`).classList.toggle("hidden", t !== tab); const btn = document.getElementById(`tab-${t}`); if (btn && !btn.classList.contains("hidden") && t !== "customer") btn.className = t === tab ? "px-3 py-2 rounded-xl text-xs font-semibold bg-indigo-600 text-white" : "px-3 py-2 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-white"; }); if (tab === "admin" && hasValidAdminSession_()) { renderAdminHeader(); renderCounterQr(); loadSettingsForShop(currentShop.shop_id); loadJobs(); startAdminAutoSync(); } else stopAdminAutoSync(); }
+    function switchTab(tab) {
+      if (tab === "admin" && !hasValidAdminSession_()) { showAlert("Admin Counter sirf authenticated shopkeeper ke liye hai.", "error"); tab = isCustomerQrMode ? "customer" : "auth"; }
+      ["auth", "customer", "admin"].forEach(t => {
+        document.getElementById(`view-${t}`).classList.toggle("hidden", t !== tab);
+        const btn = document.getElementById(`tab-${t}`);
+        if (btn && !btn.classList.contains("hidden") && t !== "customer") btn.className = t === tab ? "px-3 py-2 rounded-xl text-xs font-semibold bg-indigo-600 text-white" : "px-3 py-2 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-white";
+      });
+      if (tab !== "admin") document.getElementById("lockBanner").classList.add("hidden");
+      if (tab === "admin" && hasValidAdminSession_()) { renderAdminHeader(); renderCounterQr(); loadSettingsForShop(currentShop.shop_id); loadJobs(); startAdminAutoSync(); }
+      else stopAdminAutoSync();
+    }
     function setAuthMode(mode) { const isLogin = mode === "login"; document.getElementById("loginForm").classList.toggle("hidden", !isLogin); document.getElementById("registerForm").classList.toggle("hidden", isLogin); document.getElementById("authModeLogin").className = isLogin ? "flex-1 py-2.5 rounded-xl text-sm font-semibold bg-white shadow-sm" : "flex-1 py-2.5 rounded-xl text-sm font-semibold text-slate-600"; document.getElementById("authModeRegister").className = !isLogin ? "flex-1 py-2.5 rounded-xl text-sm font-semibold bg-white shadow-sm" : "flex-1 py-2.5 rounded-xl text-sm font-semibold text-slate-600"; }
     function renderAdminHeader() { if (!currentShop) return; document.getElementById("adminShopTitle").textContent = `${currentShop.shop_name} (${currentShop.shop_id})`; document.getElementById("adminShopMeta").textContent = `Owner: ${currentShop.owner_name || "N/A"} • Phone: ${currentShop.phone || "N/A"} • Plan: ${currentShop.plan_status} (${currentShop.jobs_used}/${currentShop.job_limit} jobs)`; }
-    function updateShopUI() { const badge = document.getElementById("shopBadge"); const logoutBtn = document.getElementById("logoutBtn"); const adminTab = document.getElementById("tab-admin"); const authTab = document.getElementById("tab-auth"); const upgradeBtn = document.getElementById("headerUpgradeBtn"); const lockBanner = document.getElementById("lockBanner"); if (!hasValidAdminSession_()) { badge.classList.add("hidden"); logoutBtn.classList.add("hidden"); adminTab.classList.add("hidden"); upgradeBtn.classList.add("hidden"); authTab.classList.toggle("hidden", isCustomerQrMode); lockBanner.classList.add("hidden"); syncSubmitButtonState(); return; } badge.classList.remove("hidden"); logoutBtn.classList.remove("hidden"); adminTab.classList.remove("hidden"); upgradeBtn.classList.remove("hidden"); authTab.classList.add("hidden"); document.getElementById("shopIdText").textContent = currentShop.shop_id; document.getElementById("planBadge").textContent = currentShop.plan_status; document.getElementById("trialCounterText").textContent = `${currentShop.jobs_used}/${currentShop.job_limit} jobs`; document.getElementById("custShopId").value = currentShop.shop_id; renderAdminHeader(); const isLocked = (currentShop.plan_status === "TRIAL" && Number(currentShop.jobs_used) >= Number(currentShop.job_limit)) || currentShop.plan_status === "EXPIRED"; lockBanner.classList.toggle("hidden", !isLocked); syncSubmitButtonState(); localStorage.setItem("soumya_kiosk_shop", JSON.stringify(currentShop)); }
+    function updateShopUI() {
+      const badge = document.getElementById("shopBadge"); const logoutBtn = document.getElementById("logoutBtn");
+      const adminTab = document.getElementById("tab-admin"); const authTab = document.getElementById("tab-auth");
+      const upgradeBtn = document.getElementById("headerUpgradeBtn"); const lockBanner = document.getElementById("lockBanner");
+      if (!hasValidAdminSession_()) {
+        badge.classList.add("hidden"); logoutBtn.classList.add("hidden"); adminTab.classList.add("hidden");
+        upgradeBtn.classList.add("hidden"); authTab.classList.toggle("hidden", isCustomerQrMode);
+        lockBanner.classList.add("hidden"); syncSubmitButtonState(); return;
+      }
+      badge.classList.remove("hidden"); logoutBtn.classList.remove("hidden"); adminTab.classList.remove("hidden");
+      upgradeBtn.classList.remove("hidden"); authTab.classList.add("hidden");
+      document.getElementById("shopIdText").textContent = currentShop.shop_id;
+      document.getElementById("planBadge").textContent = currentShop.plan_status;
+      document.getElementById("trialCounterText").textContent = `${currentShop.jobs_used}/${currentShop.job_limit} jobs`;
+      document.getElementById("custShopId").value = currentShop.shop_id;
+      renderAdminHeader();
+      const isLocked = (currentShop.plan_status === "TRIAL" && Number(currentShop.jobs_used) >= Number(currentShop.job_limit)) || currentShop.plan_status === "EXPIRED";
+      const onAdminView = !document.getElementById("view-admin").classList.contains("hidden");
+      lockBanner.classList.toggle("hidden", !(isLocked && onAdminView));
+      syncSubmitButtonState();
+      localStorage.setItem("soumya_kiosk_shop", JSON.stringify(currentShop));
+    }
     async function handleRegister(e) { e.preventDefault(); const btn = document.getElementById("registerBtn"); btn.disabled = true; try { const res = await callBackend({ action: "REGISTER_SHOP", shop_name: document.getElementById("regShopName").value.trim(), owner_name: document.getElementById("regOwnerName").value.trim(), phone: document.getElementById("regPhone").value.trim(), password: document.getElementById("regPassword").value }); if (!res.success) return showAlert(res.error || "Registration failed", "error"); currentShop = res.shop; updateShopUI(); showAlert(`Shop registered! ID: ${currentShop.shop_id} — QR ready.`, "success"); switchTab("admin"); } catch (err) { showAlert("Network error: " + err.message, "error"); } finally { btn.disabled = false; } }
     async function handleLogin(e) { e.preventDefault(); const btn = document.getElementById("loginBtn"); btn.disabled = true; try { const res = await callBackend({ action: "LOGIN_SHOP", phone: document.getElementById("loginPhone").value.trim(), password: document.getElementById("loginPassword").value }); if (!res.success) return showAlert(res.error || "Login failed", "error"); currentShop = res.shop; updateShopUI(); showAlert(`Welcome back, ${currentShop.shop_name}!`, "success"); switchTab("admin"); } catch (err) { showAlert("Network error: " + err.message, "error"); } finally { btn.disabled = false; } }
     function logoutShop() { stopAdminAutoSync(); currentShop = null; jobsCache = []; localStorage.removeItem("soumya_kiosk_shop"); updateShopUI(); setAuthMode("login"); switchTab(isCustomerQrMode ? "customer" : "auth"); }
     function openCustomerPortalForShop() { if (!currentShop) return; document.getElementById("custShopId").value = currentShop.shop_id; loadSettingsForShop(currentShop.shop_id); switchTab("customer"); }
-    function syncCustomerShop(shopId) { const clean = (shopId || "").trim().toUpperCase(); document.getElementById("custShopId").value = clean; loadSettingsForShop(clean); if (currentShop && currentShop.shop_id === clean) return; callBackend({ action: "GET_SHOP_INFO", shop_id: clean }).then(res => { if (res.success && res.shop) { document.getElementById("lockBanner").classList.toggle("hidden", !res.shop.is_locked); syncSubmitButtonState(); } }).catch(() => {}); }
+    function syncCustomerShop(shopId) {
+      const clean = (shopId || "").trim().toUpperCase();
+      document.getElementById("custShopId").value = clean;
+      loadSettingsForShop(clean);
+      if (hasValidAdminSession_() && currentShop.shop_id === clean) return;
+      callBackend({ action: "GET_SHOP_INFO", shop_id: clean }).then(res => {
+        if (res.success && res.shop) {
+          customerShopLocked = Boolean(res.shop.is_locked);
+          document.getElementById("lockBanner").classList.add("hidden");
+          if (customerShopLocked) {
+            showAlert("Yeh shop abhi print jobs accept nahi kar rahi hai. Kripya counter par sampark karein.", "error");
+          }
+          syncSubmitButtonState();
+        }
+      }).catch(() => {});
+    }
 
     async function confirmAndSubmitJob() {
       const shopId = (document.getElementById("custShopId").value || currentShop?.shop_id || "").trim().toUpperCase();
@@ -986,27 +1036,23 @@
       try {
         const fileBase64 = buildCleanPdfBase64_();
         const res = await callBackend({
-          action: "CREATE_JOB",
-          shop_id: shopId,
-          customer_name: document.getElementById("custName").value.trim() || "Walk-in",
-          file_name: docState.fileName,
-          pages,
-          color: printOpts.color,
-          paper: printOpts.paper,
-          sides: printOpts.sides,
-          copies,
-          amount,
-          payment_mode: selectedPayMode,
-          payment_ref: payRef,
-          file_base64: fileBase64
+          action: "CREATE_JOB", shop_id: shopId, customer_name: document.getElementById("custName").value.trim() || "Walk-in",
+          file_name: docState.fileName, pages, color: printOpts.color, paper: printOpts.paper, sides: printOpts.sides,
+          copies, amount, payment_mode: selectedPayMode, payment_ref: payRef, file_base64: fileBase64
         });
         if (!res.success) {
           closeCustomerPayModal();
           if (res.code === "TRIAL_EXPIRED" || res.code === "PLAN_EXPIRED") {
-            document.getElementById("lockBanner").classList.remove("hidden");
-            openPaymentModal();
+            customerShopLocked = true;
+            if (hasValidAdminSession_()) {
+              document.getElementById("lockBanner").classList.remove("hidden");
+              openPaymentModal();
+            } else {
+              showAlert("Shop ki service abhi temporarily paused hai. Kripya counter par sampark karein.", "error");
+            }
+          } else {
+            showAlert(res.error || "Failed", "error");
           }
-          showAlert(res.error || "Failed", "error");
           syncSubmitButtonState();
           return;
         }
@@ -1014,16 +1060,12 @@
         document.getElementById("jobReceiptCard").classList.remove("hidden");
         document.getElementById("receiptStatusBadge").textContent = res.status || "PAYMENT_PENDING";
         document.getElementById("createdJobId").textContent = res.job_id;
-        const qrBox = document.getElementById("jobQrBox");
-        qrBox.innerHTML = "";
+        const qrBox = document.getElementById("jobQrBox"); qrBox.innerHTML = "";
         new QRCode(qrBox, { text: `${shopId}:${res.job_id}`, width: 140, height: 140 });
         if (sheetItems.length) {
           try { sessionStorage.setItem(`soumya_job_pages_${res.job_id}`, JSON.stringify(sheetItems.map(s => s.dataUrl))); } catch (_) {}
         }
-        if (currentShop && currentShop.shop_id === shopId) {
-          currentShop.jobs_used = Number(currentShop.jobs_used) + 1;
-          updateShopUI();
-        }
+        if (currentShop && currentShop.shop_id === shopId) { currentShop.jobs_used = Number(currentShop.jobs_used) + 1; updateShopUI(); }
         resetCustomerFormAfterSubmit();
         showAlert(`Submitted successfully! Job ${res.job_id} (${selectedPayMode} • ₹${amount}).`, "success");
       } catch (err) {
@@ -1076,28 +1118,15 @@
     }
 
     async function assignPrinter(jobId, printerName) { if (!hasValidAdminSession_()) return; await callBackend({ action: "ASSIGN_PRINTER", shop_id: currentShop.shop_id, session_token: currentShop.session_token, job_id: jobId, printer_name: printerName }); }
-
-    async function approveCashWithPrinter(jobId) {
-      await assignPrinter(jobId, "Browser Print");
-      await changeStatus(jobId, "APPROVED");
-    }
-
-    function triggerBrowserPrintFallback_(jobId, pagesDataUrls) {
-      const area = document.getElementById("printSheetArea");
-      area.innerHTML = pagesDataUrls.map(src => `<img src="${src}" alt="${jobId}" />`).join("");
-      window.print();
-      setTimeout(() => { area.innerHTML = ""; }, 1200);
-    }
-
+    async function approveCashWithPrinter(jobId) { await assignPrinter(jobId, "Browser Print"); await changeStatus(jobId, "APPROVED"); }
+    function triggerBrowserPrintFallback_(jobId, pagesDataUrls) { const area = document.getElementById("printSheetArea"); area.innerHTML = pagesDataUrls.map(src => `<img src="${src}" alt="${jobId}" />`).join(""); window.print(); setTimeout(() => { area.innerHTML = ""; }, 1200); }
     async function startPrintJob(jobId) {
       const job = jobsCache.find(x => x.job_id === jobId);
       let cachedPages = [];
       try { cachedPages = JSON.parse(sessionStorage.getItem(`soumya_job_pages_${jobId}`) || "[]"); } catch (_) {}
-
       setPrintProgress(true, 20, `Preparing PDF for ${jobId}...`);
       await assignPrinter(jobId, "Browser Print");
       await changeStatus(jobId, "PRINTING");
-
       if (Array.isArray(cachedPages) && cachedPages.length) {
         setPrintProgress(true, 60, "Opening Browser Print dialog...");
         triggerBrowserPrintFallback_(jobId, cachedPages);
@@ -1110,16 +1139,15 @@
         setPrintProgress(false);
         return;
       }
-
       setPrintProgress(true, 100, `Ready to complete ${jobId}`);
       setTimeout(() => setPrintProgress(false), 1800);
     }
 
     async function deleteJobRow(jobId) { if (!hasValidAdminSession_() || !confirm(`Delete job ${jobId}?`)) return; const res = await callBackend({ action: "DELETE_JOB", shop_id: currentShop.shop_id, session_token: currentShop.session_token, job_id: jobId }); if (!res.success) return showAlert(res.error || "Delete failed", "error"); showAlert(`${jobId} deleted.`, "success"); loadJobs(); }
     async function changeStatus(jobId, status) { if (!hasValidAdminSession_()) return; const res = await callBackend({ action: "UPDATE_JOB_STATUS", shop_id: currentShop.shop_id, session_token: currentShop.session_token, job_id: jobId, status }); if (!res.success) return showAlert(res.error || "Status update failed", "error"); showAlert(`${jobId} updated to ${status}`, "success"); loadJobs(); }
-    function openPaymentModal() { const shopId = currentShop?.shop_id || document.getElementById("custShopId").value.trim().toUpperCase(); const amtInput = document.getElementById("payAmount"); if (!amtInput.value) amtInput.value = "999"; const box = document.getElementById("lastPaymentBox"); const saved = shopId ? localStorage.getItem(`soumya_last_payment_${shopId}`) : null; if (saved) { const last = JSON.parse(saved); box.textContent = `Last request: ${last.payment_id} • ₹${last.amount} • UTR: ${last.utr_ref} • ${last.status}`; box.classList.remove("hidden"); } else box.classList.add("hidden"); document.getElementById("paymentModal").classList.remove("hidden"); }
+    function openPaymentModal() { if (!hasValidAdminSession_()) return; const shopId = currentShop.shop_id; const amtInput = document.getElementById("payAmount"); if (!amtInput.value) amtInput.value = "999"; const box = document.getElementById("lastPaymentBox"); const saved = localStorage.getItem(`soumya_last_payment_${shopId}`); if (saved) { const last = JSON.parse(saved); box.textContent = `Last request: ${last.payment_id} • ₹${last.amount} • UTR: ${last.utr_ref} • ${last.status}`; box.classList.remove("hidden"); } else box.classList.add("hidden"); document.getElementById("paymentModal").classList.remove("hidden"); }
     function closePaymentModal() { document.getElementById("paymentModal").classList.add("hidden"); }
-    async function submitPaymentRequest(e) { e.preventDefault(); const shopId = currentShop?.shop_id || document.getElementById("custShopId").value.trim().toUpperCase(); if (!shopId) return showAlert("Shop ID required", "error"); const amount = Number(document.getElementById("payAmount").value); const utrRef = document.getElementById("payUtr").value.trim(); const res = await callBackend({ action: "SUBMIT_PAYMENT_REQUEST", shop_id: shopId, amount, utr_ref: utrRef }); if (!res.success) return showAlert(res.error || "Request failed", "error"); localStorage.setItem(`soumya_last_payment_${shopId}`, JSON.stringify({ payment_id: res.payment_id, amount, utr_ref: utrRef, status: "PENDING_VERIFICATION" })); document.getElementById("payUtr").value = ""; closePaymentModal(); showAlert(`${res.payment_id} (₹${amount}) submitted!`, "success"); if (!res.whatsapp_sent && res.whatsapp_url) window.open(res.whatsapp_url, "_blank", "noopener,noreferrer"); }
+    async function submitPaymentRequest(e) { e.preventDefault(); if (!hasValidAdminSession_()) return; const shopId = currentShop.shop_id; const amount = Number(document.getElementById("payAmount").value); const utrRef = document.getElementById("payUtr").value.trim(); const res = await callBackend({ action: "SUBMIT_PAYMENT_REQUEST", shop_id: shopId, amount, utr_ref: utrRef }); if (!res.success) return showAlert(res.error || "Request failed", "error"); localStorage.setItem(`soumya_last_payment_${shopId}`, JSON.stringify({ payment_id: res.payment_id, amount, utr_ref: utrRef, status: "PENDING_VERIFICATION" })); document.getElementById("payUtr").value = ""; closePaymentModal(); showAlert(`${res.payment_id} (₹${amount}) submitted!`, "success"); if (!res.whatsapp_sent && res.whatsapp_url) window.open(res.whatsapp_url, "_blank", "noopener,noreferrer"); }
 
     (function init() {
       const qrShop = urlParams.get("shop");
