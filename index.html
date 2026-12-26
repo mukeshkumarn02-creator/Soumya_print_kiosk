@@ -17,10 +17,13 @@
     .touch-btn { min-height: 48px; }
     .app-shell { max-width: 480px; margin: 0 auto; min-height: 100dvh; background: #f8fafc; box-shadow: 0 0 0 1px #e2e8f0; }
     .safe-bottom { padding-bottom: calc(84px + env(safe-area-inset-bottom)); }
+    #printSheetArea { display: none; }
     @media print {
       .no-print { display: none !important; }
       body { background: #fff; }
       .app-shell { max-width: 100%; box-shadow: none; }
+      #printSheetArea { display: block !important; }
+      #printSheetArea img { width: 100%; height: auto; page-break-after: always; display: block; }
     }
   </style>
 </head>
@@ -75,7 +78,7 @@
   </div>
 
   <!-- Main Content -->
-  <main class="flex-1 w-full mx-auto px-0 sm:px-4 sm:py-5 safe-bottom">
+  <main class="flex-1 w-full mx-auto px-0 sm:px-4 sm:py-5 safe-bottom no-print">
 
     <!-- VIEW 1: SHOPKEEPER REGISTER / LOGIN -->
     <section id="view-auth" class="max-w-xl mx-auto px-4 py-4">
@@ -179,7 +182,7 @@
             <div class="flex items-center justify-between gap-2 bg-slate-50 px-3 py-2 rounded-2xl border border-slate-200">
               <div>
                 <div class="text-xs font-bold text-slate-800">2-Side ID Card (1 Page)</div>
-                <div class="text-[11px] text-slate-500">Aadhaar / Voter front &amp; back ek page par</div>
+                <div class="text-[11px] text-slate-500">ID card front &amp; back ek page par</div>
               </div>
               <input type="checkbox" id="twoSideIdToggle" onchange="rebuildSheetsAndPreview()" class="w-4 h-4 accent-indigo-600" />
             </div>
@@ -281,7 +284,7 @@
           <p class="text-xs uppercase font-bold text-indigo-600">Registered Shop Counter</p>
           <h2 id="adminShopTitle" class="text-xl font-bold text-slate-900"></h2>
           <p id="adminShopMeta" class="text-xs text-slate-500 mt-0.5"></p>
-          <p id="printerStatusLine" class="text-xs font-semibold text-rose-600 mt-1">Printer status: No printer connected</p>
+          <p id="printerStatusLine" class="text-xs font-semibold text-rose-600 mt-1">Printer status: No printer connected (Local agent offline)</p>
           <p id="liveSyncStatus" class="text-[11px] text-emerald-700 font-semibold mt-0.5">Live sync: every 5 sec</p>
         </div>
         <div class="flex flex-wrap gap-2 no-print">
@@ -444,8 +447,11 @@
 
   </main>
 
+  <!-- Printable Sheet Area for Browser Print Fallback -->
+  <div id="printSheetArea"></div>
+
   <!-- Image Crop Modal -->
-  <div id="cropModal" class="hidden fixed inset-0 bg-slate-950/80 flex items-center justify-center p-4 z-50">
+  <div id="cropModal" class="hidden fixed inset-0 bg-slate-950/80 flex items-center justify-center p-4 z-50 no-print">
     <div class="bg-white rounded-3xl max-w-md w-full p-4 space-y-3 shadow-xl">
       <div class="flex items-center justify-between">
         <h3 id="cropModalTitle" class="font-bold text-sm text-slate-900">Crop Document</h3>
@@ -462,7 +468,7 @@
   </div>
 
   <!-- Customer Payment Choice Modal -->
-  <div id="customerPayModal" class="hidden fixed inset-0 bg-slate-900/60 flex items-center justify-center p-4 z-50">
+  <div id="customerPayModal" class="hidden fixed inset-0 bg-slate-900/60 flex items-center justify-center p-4 z-50 no-print">
     <div class="bg-white rounded-3xl max-w-sm w-full p-5 space-y-4 shadow-xl">
       <div class="flex items-center justify-between">
         <div>
@@ -493,7 +499,7 @@
   </div>
 
   <!-- Upgrade the plan Modal -->
-  <div id="paymentModal" class="hidden fixed inset-0 bg-slate-900/60 flex items-center justify-center p-4 z-50">
+  <div id="paymentModal" class="hidden fixed inset-0 bg-slate-900/60 flex items-center justify-center p-4 z-50 no-print">
     <div class="bg-white rounded-3xl max-w-md w-full p-6 space-y-4 shadow-xl">
       <div class="flex items-center justify-between">
         <span class="px-3 py-1 rounded-full bg-emerald-600 text-white text-xs font-bold">Upgrade the plan</span>
@@ -533,6 +539,7 @@
     let jobsCache = [];
     let detectedPrinters = [];
     let defaultPrinterName = "";
+    let agentOnline = false;
     let currentFilter = "ALL";
     let printOpts = { color: "BW", paper: "A4", sides: "SINGLE" };
     let selectedPayMode = "CASH";
@@ -947,8 +954,41 @@
     function recalcPrice() { const copies = Math.max(1, Number(document.getElementById("copiesInput").value) || 1); const effectivePages = docState.pages ? parsePageRange(document.getElementById("pageRangeInput").value, docState.pages) : 0; let rate = printOpts.color === "COLOR" ? shopSettings.color_rate : shopSettings.bw_rate; if (printOpts.paper === "LEGAL") rate += shopSettings.legal_extra; let subtotal = effectivePages * rate * copies; if (printOpts.sides === "DOUBLE") subtotal = Math.ceil(subtotal * (1 - shopSettings.double_discount_pct / 100)); document.getElementById("summaryPages").textContent = effectivePages; document.getElementById("totalPrice").textContent = subtotal; }
     function startAdminAutoSync() { stopAdminAutoSync(); if (!hasValidAdminSession_()) return; adminSyncTimer = setInterval(() => { if (!document.getElementById("view-admin").classList.contains("hidden")) loadJobs(true); }, 5000); }
     function stopAdminAutoSync() { if (adminSyncTimer) { clearInterval(adminSyncTimer); adminSyncTimer = null; } }
-    function updatePrinterStatusLine() { const el = document.getElementById("printerStatusLine"); if (!el) return; if (!detectedPrinters.length) { el.className = "text-xs font-semibold text-rose-600 mt-1"; el.textContent = "Printer status: No printer connected"; } else { el.className = "text-xs font-semibold text-emerald-700 mt-1"; el.textContent = `Default printer: ${defaultPrinterName} (${detectedPrinters.length} connected)`; } }
-    async function detectPcPrinters(showToastOnEmpty = false) { try { const res = await fetch(`${PRINT_AGENT_URL}/printers`, { cache: "no-store" }); const data = await res.json(); if (!data.success || !Array.isArray(data.printers) || !data.printers.length) { detectedPrinters = []; defaultPrinterName = ""; updatePrinterStatusLine(); if (showToastOnEmpty) showAlert("No printer connected", "error"); return []; } detectedPrinters = data.printers; defaultPrinterName = data.defaultPrinter || data.printers[0].name; updatePrinterStatusLine(); return detectedPrinters; } catch (_) { detectedPrinters = []; defaultPrinterName = ""; updatePrinterStatusLine(); if (showToastOnEmpty) showAlert("No printer connected", "error"); return []; } }
+
+    function updatePrinterStatusLine() {
+      const el = document.getElementById("printerStatusLine"); if (!el) return;
+      if (!agentOnline || !detectedPrinters.length) {
+        el.className = "text-xs font-semibold text-rose-600 mt-1";
+        el.textContent = "Printer status: No printer connected (Local agent offline — Browser Print fallback available)";
+      } else {
+        el.className = "text-xs font-semibold text-emerald-700 mt-1";
+        el.textContent = `Default printer: ${defaultPrinterName} (${detectedPrinters.length} connected via agent)`;
+      }
+    }
+
+    async function detectPcPrinters(showToastOnEmpty = false) {
+      try {
+        const res = await fetch(`${PRINT_AGENT_URL}/printers`, { cache: "no-store" });
+        const data = await res.json();
+        if (!data.success || !Array.isArray(data.printers) || !data.printers.length) {
+          agentOnline = false; detectedPrinters = []; defaultPrinterName = "";
+          updatePrinterStatusLine();
+          if (showToastOnEmpty) showAlert("Local agent mein koi printer nahi mila. Browser Print fallback use kar sakte hain.", "error");
+          return [];
+        }
+        agentOnline = true;
+        detectedPrinters = data.printers;
+        defaultPrinterName = data.defaultPrinter || data.printers[0].name;
+        updatePrinterStatusLine();
+        return detectedPrinters;
+      } catch (_) {
+        agentOnline = false; detectedPrinters = []; defaultPrinterName = "";
+        updatePrinterStatusLine();
+        if (showToastOnEmpty) showAlert("127.0.0.1:9188 agent reachable nahi hai. Browser Print fallback ka option active hai.", "error");
+        return [];
+      }
+    }
+
     function setPrintProgress(visible, pct = 0, text = "") { const box = document.getElementById("printProgressBox"); if (!box) return; box.classList.toggle("hidden", !visible); document.getElementById("printProgressBar").style.width = `${pct}%`; document.getElementById("printProgressPct").textContent = `${pct}%`; if (text) document.getElementById("printProgressText").textContent = text; }
     function syncSubmitButtonState() {
       const shopId = (document.getElementById("custShopId")?.value || currentShop?.shop_id || "").trim();
@@ -969,16 +1009,131 @@
     function logoutShop() { stopAdminAutoSync(); currentShop = null; jobsCache = []; localStorage.removeItem("soumya_kiosk_shop"); updateShopUI(); setAuthMode("login"); switchTab(isCustomerQrMode ? "customer" : "auth"); }
     function openCustomerPortalForShop() { if (!currentShop) return; document.getElementById("custShopId").value = currentShop.shop_id; loadSettingsForShop(currentShop.shop_id); switchTab("customer"); }
     function syncCustomerShop(shopId) { const clean = (shopId || "").trim().toUpperCase(); document.getElementById("custShopId").value = clean; loadSettingsForShop(clean); if (currentShop && currentShop.shop_id === clean) return; callBackend({ action: "GET_SHOP_INFO", shop_id: clean }).then(res => { if (res.success && res.shop) { document.getElementById("lockBanner").classList.toggle("hidden", !res.shop.is_locked); syncSubmitButtonState(); } }).catch(() => {}); }
-    async function confirmAndSubmitJob() { const shopId = (document.getElementById("custShopId").value || currentShop?.shop_id || "").trim().toUpperCase(); if (!shopId || !docState.valid) return; const copies = Math.max(1, Number(document.getElementById("copiesInput").value) || 1); const pages = Number(document.getElementById("summaryPages").textContent) || 1; const amount = Number(document.getElementById("totalPrice").textContent) || 0; const payRef = selectedPayMode === "PHONEPE" ? document.getElementById("phonePeUtrInput").value.trim() : ""; const btn = document.getElementById("confirmPaySubmitBtn"); btn.disabled = true; try { const res = await callBackend({ action: "CREATE_JOB", shop_id: shopId, customer_name: document.getElementById("custName").value.trim() || "Walk-in", file_name: docState.fileName, pages, color: printOpts.color, paper: printOpts.paper, sides: printOpts.sides, copies, amount, payment_mode: selectedPayMode, payment_ref: payRef }); if (!res.success) { closeCustomerPayModal(); if (res.code === "TRIAL_EXPIRED" || res.code === "PLAN_EXPIRED") { document.getElementById("lockBanner").classList.remove("hidden"); openPaymentModal(); } showAlert(res.error || "Failed", "error"); syncSubmitButtonState(); return; } closeCustomerPayModal(); document.getElementById("jobReceiptCard").classList.remove("hidden"); document.getElementById("receiptStatusBadge").textContent = res.status || "PAYMENT_PENDING"; document.getElementById("createdJobId").textContent = res.job_id; const qrBox = document.getElementById("jobQrBox"); qrBox.innerHTML = ""; new QRCode(qrBox, { text: `${shopId}:${res.job_id}`, width: 140, height: 140 }); if (currentShop && currentShop.shop_id === shopId) { currentShop.jobs_used = Number(currentShop.jobs_used) + 1; updateShopUI(); } resetCustomerFormAfterSubmit(); showAlert(`Submitted successfully! Job ${res.job_id} (${selectedPayMode} • ₹${amount}).`, "success"); } catch (err) { showAlert("Network error: " + err.message, "error"); syncSubmitButtonState(); } finally { btn.disabled = false; } }
+
+    async function confirmAndSubmitJob() {
+      const shopId = (document.getElementById("custShopId").value || currentShop?.shop_id || "").trim().toUpperCase(); if (!shopId || !docState.valid) return;
+      const copies = Math.max(1, Number(document.getElementById("copiesInput").value) || 1); const pages = Number(document.getElementById("summaryPages").textContent) || 1;
+      const amount = Number(document.getElementById("totalPrice").textContent) || 0; const payRef = selectedPayMode === "PHONEPE" ? document.getElementById("phonePeUtrInput").value.trim() : "";
+      const btn = document.getElementById("confirmPaySubmitBtn"); btn.disabled = true;
+      try {
+        const res = await callBackend({ action: "CREATE_JOB", shop_id: shopId, customer_name: document.getElementById("custName").value.trim() || "Walk-in", file_name: docState.fileName, pages, color: printOpts.color, paper: printOpts.paper, sides: printOpts.sides, copies, amount, payment_mode: selectedPayMode, payment_ref: payRef });
+        if (!res.success) { closeCustomerPayModal(); if (res.code === "TRIAL_EXPIRED" || res.code === "PLAN_EXPIRED") { document.getElementById("lockBanner").classList.remove("hidden"); openPaymentModal(); } showAlert(res.error || "Failed", "error"); syncSubmitButtonState(); return; }
+        closeCustomerPayModal(); document.getElementById("jobReceiptCard").classList.remove("hidden"); document.getElementById("receiptStatusBadge").textContent = res.status || "PAYMENT_PENDING";
+        document.getElementById("createdJobId").textContent = res.job_id; const qrBox = document.getElementById("jobQrBox"); qrBox.innerHTML = ""; new QRCode(qrBox, { text: `${shopId}:${res.job_id}`, width: 140, height: 140 });
+        if (sheetItems.length) {
+          try { sessionStorage.setItem(`soumya_job_pages_${res.job_id}`, JSON.stringify(sheetItems.map(s => s.dataUrl))); } catch (_) {}
+        }
+        if (currentShop && currentShop.shop_id === shopId) { currentShop.jobs_used = Number(currentShop.jobs_used) + 1; updateShopUI(); }
+        resetCustomerFormAfterSubmit(); showAlert(`Submitted successfully! Job ${res.job_id} (${selectedPayMode} • ₹${amount}).`, "success");
+      } catch (err) { showAlert("Network error: " + err.message, "error"); syncSubmitButtonState(); } finally { btn.disabled = false; }
+    }
+
     function renderCounterQr() { if (!currentShop) return; const url = `${window.location.origin}${window.location.pathname}?shop=${encodeURIComponent(currentShop.shop_id)}`; document.getElementById("counterQrUrl").textContent = url; const box = document.getElementById("counterQrBox"); box.innerHTML = ""; new QRCode(box, { text: url, width: 180, height: 180 }); }
     function downloadCounterQr() { const canvas = document.querySelector("#counterQrBox canvas"); if (!canvas) return; const a = document.createElement("a"); a.href = canvas.toDataURL("image/png"); a.download = `${currentShop?.shop_id || "kiosk"}-qr.png`; a.click(); }
     function setFilter(filter) { currentFilter = filter; document.querySelectorAll(".filter-btn").forEach(btn => { btn.className = btn.dataset.filter === filter ? "filter-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-900 text-white" : "filter-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700"; }); renderJobsTable(); }
     async function loadJobs(silent = false) { if (!hasValidAdminSession_() || isSyncingJobs) return; isSyncingJobs = true; try { if (!silent) await detectPcPrinters(false); const res = await callBackend({ action: "GET_JOBS", shop_id: currentShop.shop_id, session_token: currentShop.session_token }); if (res.success) { jobsCache = res.jobs || []; updateKPIs(); renderDaywiseHisab(); renderJobsTable(); document.getElementById("liveSyncStatus").textContent = `Live sync: every 5 sec • Last: ${new Date().toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", second: "2-digit" })}`; } } catch (err) { if (!silent) showAlert("Failed to load jobs: " + err.message, "error"); } finally { isSyncingJobs = false; } }
     function updateKPIs() { const c = s => jobsCache.filter(j => j.status === s).length; document.getElementById("kpiTotal").textContent = jobsCache.length; document.getElementById("kpiPending").textContent = c("PAYMENT_PENDING") + c("PHONEPE_PENDING"); document.getElementById("kpiApproved").textContent = c("APPROVED"); document.getElementById("kpiPrinting").textContent = c("PRINTING"); document.getElementById("kpiCompleted").textContent = c("COMPLETED"); document.getElementById("kpiDisapproved").textContent = c("DISAPPROVED"); }
-    function renderJobsTable() { const q = (document.getElementById("searchJobs").value || "").toLowerCase(); const rows = jobsCache.filter(j => (currentFilter === "ALL" || j.status === currentFilter) && (!q || String(j.job_id).toLowerCase().includes(q) || String(j.file_name).toLowerCase().includes(q))); const tbody = document.getElementById("jobsTableBody"); if (!rows.length) { tbody.innerHTML = `<tr><td colspan="5" class="py-8 text-center text-slate-400">No print jobs found.</td></tr>`; return; } tbody.innerHTML = rows.map(j => { let printerSelect = ""; let activePrinter = j.printer_name || defaultPrinterName || "No printer connected"; if (!detectedPrinters.length) printerSelect = `<div class="text-[11px] font-semibold text-rose-600 mt-1">No printer connected</div>`; else { const selected = detectedPrinters.some(p => p.name === j.printer_name) ? j.printer_name : defaultPrinterName; activePrinter = selected; printerSelect = `<select id="printer-select-${j.job_id}" onchange="assignPrinter('${j.job_id}', this.value)" class="mt-1.5 text-xs px-2 py-1 rounded-lg border border-slate-300 bg-slate-50">${detectedPrinters.map(p => `<option value="${p.name}" ${p.name === selected ? "selected" : ""}>${p.name}${p.isDefault ? " (Default)" : ""}</option>`).join("")}</select>`; } let statusBadge = `<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-slate-100">${j.status}</span>`; if (j.status === "PRINTING") statusBadge = `<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-indigo-100 text-indigo-800">PRINTING</span><div class="text-[11px] font-semibold text-indigo-700 mt-1">Printer: ${activePrinter}</div>`; else if (j.status === "DISAPPROVED") statusBadge = `<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-rose-100 text-rose-800">DISAPPROVED</span>`; const payTag = `<div class="text-[11px] font-semibold text-slate-500">${j.payment_mode || "CASH"}${j.payment_ref ? ` • ${j.payment_ref}` : ""}</div>`; let actionButtons = (j.status === "PAYMENT_PENDING" || j.status === "PHONEPE_PENDING") ? `<button onclick="approveCashWithPrinter('${j.job_id}')" class="px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-semibold">Approve Payment</button><button onclick="changeStatus('${j.job_id}','DISAPPROVED')" class="px-2.5 py-1.5 rounded-lg bg-amber-100 text-amber-800 text-xs font-semibold">Disapprove</button>` : j.status === "APPROVED" ? `<button onclick="startPrintJob('${j.job_id}')" class="px-3 py-1.5 rounded-lg bg-indigo-600 text-white text-xs font-semibold">Start Print</button><button onclick="changeStatus('${j.job_id}','DISAPPROVED')" class="px-2.5 py-1.5 rounded-lg bg-amber-100 text-amber-800 text-xs font-semibold">Disapprove</button>` : j.status === "PRINTING" ? `<button onclick="changeStatus('${j.job_id}','COMPLETED')" class="px-3 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-semibold">Complete</button>` : `<span class="text-xs text-slate-500 font-semibold">${j.status}</span>`; const deleteBtn = `<button onclick="deleteJobRow('${j.job_id}')" class="px-2.5 py-1.5 rounded-lg bg-rose-600 text-white text-xs font-semibold">Delete</button>`; return `<tr><td class="py-3 pr-3 font-mono font-bold text-indigo-700">${j.job_id}</td><td class="py-3 pr-3"><div class="font-semibold text-slate-800">${j.file_name}</div><div class="text-xs text-slate-500">${j.pages}p • ${j.color} • ${j.paper} • ${j.sides} • x${j.copies}</div>${printerSelect}</td><td class="py-3 pr-3 font-semibold">₹${j.amount}${payTag}</td><td class="py-3 pr-3">${statusBadge}</td><td class="py-3 text-right space-x-1 whitespace-nowrap">${actionButtons} ${deleteBtn}</td></tr>`; }).join(""); }
-    async function assignPrinter(jobId, printerName) { if (!hasValidAdminSession_()) return; const res = await callBackend({ action: "ASSIGN_PRINTER", shop_id: currentShop.shop_id, session_token: currentShop.session_token, job_id: jobId, printer_name: printerName }); if (res.success) { showAlert(`${jobId} assigned to ${printerName}`, "success"); loadJobs(); } }
-    async function approveCashWithPrinter(jobId) { const printers = await detectPcPrinters(true); if (!printers.length) return; const job = jobsCache.find(x => x.job_id === jobId); await assignPrinter(jobId, job?.printer_name || defaultPrinterName || printers[0].name); await changeStatus(jobId, "APPROVED"); }
-    async function startPrintJob(jobId) { const printers = await detectPcPrinters(true); if (!printers.length) return showAlert("No printer connected", "error"); const job = jobsCache.find(x => x.job_id === jobId); const chosenPrinter = (document.getElementById(`printer-select-${jobId}`)?.value) || job?.printer_name || defaultPrinterName || printers[0].name; setPrintProgress(true, 15, `Connecting to ${chosenPrinter}...`); await assignPrinter(jobId, chosenPrinter); await changeStatus(jobId, "PRINTING"); setPrintProgress(true, 45, `Sending ${jobId} to ${chosenPrinter}...`); try { const pRes = await fetch(`${PRINT_AGENT_URL}/print`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ jobId, printerName: chosenPrinter }) }); const pData = await pRes.json(); if (!pData.success) { setPrintProgress(false); await changeStatus(jobId, "APPROVED"); return showAlert("No printer connected", "error"); } } catch (_) { setPrintProgress(false); await changeStatus(jobId, "APPROVED"); return showAlert("No printer connected", "error"); } setPrintProgress(true, 85, `Printing on ${chosenPrinter}...`); await new Promise(r => setTimeout(r, 900)); setPrintProgress(true, 100, `Completed on ${chosenPrinter}`); await changeStatus(jobId, "COMPLETED"); setTimeout(() => setPrintProgress(false), 1800); }
+
+    function renderJobsTable() {
+      const q = (document.getElementById("searchJobs").value || "").toLowerCase();
+      const rows = jobsCache.filter(j => (currentFilter === "ALL" || j.status === currentFilter) && (!q || String(j.job_id).toLowerCase().includes(q) || String(j.file_name).toLowerCase().includes(q)));
+      const tbody = document.getElementById("jobsTableBody");
+      if (!rows.length) { tbody.innerHTML = `<tr><td colspan="5" class="py-8 text-center text-slate-400">No print jobs found.</td></tr>`; return; }
+      tbody.innerHTML = rows.map(j => {
+        let printerSelect = ""; let activePrinter = j.printer_name || defaultPrinterName || "Browser Print Fallback";
+        if (!agentOnline || !detectedPrinters.length) {
+          printerSelect = `<div class="text-[11px] font-semibold text-amber-700 mt-1">Agent offline — Browser Print fallback</div>`;
+        } else {
+          const selected = detectedPrinters.some(p => p.name === j.printer_name) ? j.printer_name : defaultPrinterName;
+          activePrinter = selected;
+          printerSelect = `<select id="printer-select-${j.job_id}" onchange="assignPrinter('${j.job_id}', this.value)" class="mt-1.5 text-xs px-2 py-1 rounded-lg border border-slate-300 bg-slate-50">${detectedPrinters.map(p => `<option value="${p.name}" ${p.name === selected ? "selected" : ""}>${p.name}${p.isDefault ? " (Default)" : ""}</option>`).join("")}</select>`;
+        }
+        let statusBadge = `<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-slate-100">${j.status}</span>`;
+        if (j.status === "PRINTING") statusBadge = `<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-indigo-100 text-indigo-800">PRINTING</span><div class="text-[11px] font-semibold text-indigo-700 mt-1">Printer: ${activePrinter}</div>`;
+        else if (j.status === "DISAPPROVED") statusBadge = `<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-rose-100 text-rose-800">DISAPPROVED</span>`;
+        const payTag = `<div class="text-[11px] font-semibold text-slate-500">${j.payment_mode || "CASH"}${j.payment_ref ? ` • ${j.payment_ref}` : ""}</div>`;
+        let actionButtons = (j.status === "PAYMENT_PENDING" || j.status === "PHONEPE_PENDING")
+          ? `<button onclick="approveCashWithPrinter('${j.job_id}')" class="px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-semibold">Approve Payment</button><button onclick="changeStatus('${j.job_id}','DISAPPROVED')" class="px-2.5 py-1.5 rounded-lg bg-amber-100 text-amber-800 text-xs font-semibold">Disapprove</button>`
+          : j.status === "APPROVED"
+            ? `<button onclick="startPrintJob('${j.job_id}')" class="px-3 py-1.5 rounded-lg bg-indigo-600 text-white text-xs font-semibold">Start Print</button><button onclick="changeStatus('${j.job_id}','DISAPPROVED')" class="px-2.5 py-1.5 rounded-lg bg-amber-100 text-amber-800 text-xs font-semibold">Disapprove</button>`
+            : j.status === "PRINTING"
+              ? `<button onclick="changeStatus('${j.job_id}','COMPLETED')" class="px-3 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-semibold">Complete</button>`
+              : `<span class="text-xs text-slate-500 font-semibold">${j.status}</span>`;
+        const deleteBtn = `<button onclick="deleteJobRow('${j.job_id}')" class="px-2.5 py-1.5 rounded-lg bg-rose-600 text-white text-xs font-semibold">Delete</button>`;
+        return `<tr><td class="py-3 pr-3 font-mono font-bold text-indigo-700">${j.job_id}</td><td class="py-3 pr-3"><div class="font-semibold text-slate-800">${j.file_name}</div><div class="text-xs text-slate-500">${j.pages}p • ${j.color} • ${j.paper} • ${j.sides} • x${j.copies}</div>${printerSelect}</td><td class="py-3 pr-3 font-semibold">₹${j.amount}${payTag}</td><td class="py-3 pr-3">${statusBadge}</td><td class="py-3 text-right space-x-1 whitespace-nowrap">${actionButtons} ${deleteBtn}</td></tr>`;
+      }).join("");
+    }
+
+    async function assignPrinter(jobId, printerName) { if (!hasValidAdminSession_()) return; const res = await callBackend({ action: "ASSIGN_PRINTER", shop_id: currentShop.shop_id, session_token: currentShop.session_token, job_id: jobId, printer_name: printerName }); if (res.success) { showAlert(`${jobId} assigned to ${printerName}`, "success"); loadJobs(true); } }
+
+    async function approveCashWithPrinter(jobId) {
+      const printers = await detectPcPrinters(false);
+      const job = jobsCache.find(x => x.job_id === jobId);
+      const chosen = job?.printer_name || defaultPrinterName || printers[0]?.name || "Browser Print Fallback";
+      await assignPrinter(jobId, chosen);
+      await changeStatus(jobId, "APPROVED");
+    }
+
+    function triggerBrowserPrintFallback_(jobId, pagesDataUrls) {
+      const area = document.getElementById("printSheetArea");
+      if (Array.isArray(pagesDataUrls) && pagesDataUrls.length) {
+        area.innerHTML = pagesDataUrls.map(src => `<img src="${src}" alt="${jobId}" />`).join("");
+      } else {
+        area.innerHTML = `<div style="padding:24px;font-family:sans-serif;"><h2>Print Job: ${jobId}</h2><p>Attach/open the customer's downloaded PDF to print.</p></div>`;
+      }
+      window.print();
+      setTimeout(() => { area.innerHTML = ""; }, 1200);
+    }
+
+    async function startPrintJob(jobId) {
+      const printers = await detectPcPrinters(false);
+      const job = jobsCache.find(x => x.job_id === jobId);
+      const chosenPrinter = (document.getElementById(`printer-select-${jobId}`)?.value) || job?.printer_name || defaultPrinterName || printers[0]?.name || "Browser Print Fallback";
+      let cachedPages = [];
+      try { cachedPages = JSON.parse(sessionStorage.getItem(`soumya_job_pages_${jobId}`) || "[]"); } catch (_) {}
+
+      setPrintProgress(true, 15, `Preparing ${jobId} for ${chosenPrinter}...`);
+      await assignPrinter(jobId, chosenPrinter);
+      await changeStatus(jobId, "PRINTING");
+
+      if (agentOnline && printers.length) {
+        setPrintProgress(true, 45, `Sending ${jobId} to ${chosenPrinter}...`);
+        try {
+          const pRes = await fetch(`${PRINT_AGENT_URL}/print`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              jobId,
+              printerName: chosenPrinter,
+              fileName: job?.file_name || `${jobId}.pdf`,
+              copies: Number(job?.copies) || 1,
+              color: job?.color || "BW",
+              paper: job?.paper || "A4",
+              sides: job?.sides || "SINGLE",
+              pages: cachedPages
+            })
+          });
+          const pData = await pRes.json();
+          if (!pData.success) {
+            setPrintProgress(true, 65, "Agent print failed, opening Browser Print...");
+            triggerBrowserPrintFallback_(jobId, cachedPages);
+          }
+        } catch (_) {
+          setPrintProgress(true, 65, "Agent unreachable, opening Browser Print...");
+          triggerBrowserPrintFallback_(jobId, cachedPages);
+        }
+      } else {
+        setPrintProgress(true, 60, "Opening Browser Print dialog...");
+        triggerBrowserPrintFallback_(jobId, cachedPages);
+      }
+
+      setPrintProgress(true, 90, `Finishing ${jobId}...`);
+      await new Promise(r => setTimeout(r, 700));
+      setPrintProgress(true, 100, `Completed on ${chosenPrinter}`);
+      await changeStatus(jobId, "COMPLETED");
+      setTimeout(() => setPrintProgress(false), 1800);
+    }
+
     async function deleteJobRow(jobId) { if (!hasValidAdminSession_() || !confirm(`Delete job ${jobId}?`)) return; const res = await callBackend({ action: "DELETE_JOB", shop_id: currentShop.shop_id, session_token: currentShop.session_token, job_id: jobId }); if (!res.success) return showAlert(res.error || "Delete failed", "error"); showAlert(`${jobId} deleted.`, "success"); loadJobs(); }
     async function changeStatus(jobId, status) { if (!hasValidAdminSession_()) return; const res = await callBackend({ action: "UPDATE_JOB_STATUS", shop_id: currentShop.shop_id, session_token: currentShop.session_token, job_id: jobId, status }); if (!res.success) return showAlert(res.error || "Status update failed", "error"); showAlert(`${jobId} updated to ${status}`, "success"); loadJobs(); }
     function openPaymentModal() { const shopId = currentShop?.shop_id || document.getElementById("custShopId").value.trim().toUpperCase(); const amtInput = document.getElementById("payAmount"); if (!amtInput.value) amtInput.value = "999"; const box = document.getElementById("lastPaymentBox"); const saved = shopId ? localStorage.getItem(`soumya_last_payment_${shopId}`) : null; if (saved) { const last = JSON.parse(saved); box.textContent = `Last request: ${last.payment_id} • ₹${last.amount} • UTR: ${last.utr_ref} • ${last.status}`; box.classList.remove("hidden"); } else box.classList.add("hidden"); document.getElementById("paymentModal").classList.remove("hidden"); }
