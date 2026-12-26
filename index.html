@@ -209,7 +209,6 @@
             </div>
           </div>
 
-          <!-- Slide / Sheet Preview + Clickable Strip -->
           <div class="bg-white rounded-3xl p-4 border border-slate-200 shadow-sm space-y-3">
             <div class="flex items-center justify-between gap-2">
               <span class="text-xs font-bold uppercase text-slate-400">Preview (<span id="activeSlideLabel">0 / 0</span>)</span>
@@ -284,12 +283,12 @@
           <p class="text-xs uppercase font-bold text-indigo-600">Registered Shop Counter</p>
           <h2 id="adminShopTitle" class="text-xl font-bold text-slate-900"></h2>
           <p id="adminShopMeta" class="text-xs text-slate-500 mt-0.5"></p>
-          <p id="printerStatusLine" class="text-xs font-semibold text-rose-600 mt-1">Printer status: No printer connected (Local agent offline)</p>
+          <p id="printerStatusLine" class="text-xs font-semibold text-amber-700 mt-1">Printer mode: Browser Print Ready (Checking local bridge...)</p>
           <p id="liveSyncStatus" class="text-[11px] text-emerald-700 font-semibold mt-0.5">Live sync: every 5 sec</p>
         </div>
         <div class="flex flex-wrap gap-2 no-print">
           <button onclick="openPaymentModal()" class="touch-btn px-4 py-2 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold">Upgrade the plan</button>
-          <button onclick="detectPcPrinters(true).then(() => renderJobsTable())" class="touch-btn px-4 py-2 rounded-2xl bg-indigo-50 text-indigo-700 text-sm font-semibold">Detect PC Printers</button>
+          <button onclick="detectPcPrinters(true).then(() => renderJobsTable())" class="touch-btn px-4 py-2 rounded-2xl bg-indigo-50 text-indigo-700 text-sm font-semibold">Auto-Detect Printer</button>
           <button onclick="openCustomerPortalForShop()" class="touch-btn px-4 py-2 rounded-2xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold">Open My Customer App</button>
         </div>
       </div>
@@ -364,9 +363,10 @@
 
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
           <div class="lg:col-span-4 bg-white rounded-3xl border border-slate-200 p-6 shadow-sm text-center space-y-4">
-            <h3 class="font-bold text-base">Counter Entry QR Sticker</h3>
-            <p class="text-xs text-slate-500">Customers scan to open your mobile print app directly.</p>
+            <h3 class="font-bold text-base">Inbuilt Counter &amp; Payment QR</h3>
+            <p class="text-xs text-slate-500">Customer scan karke app + UPI payment open karega.</p>
             <div id="counterQrBox" class="flex justify-center py-2"></div>
+            <p id="counterQrUpiInfo" class="text-xs font-mono text-indigo-700 font-semibold"></p>
             <p id="counterQrUrl" class="text-[11px] font-mono bg-slate-100 p-2 rounded-xl break-all text-slate-600"></p>
             <div class="grid grid-cols-2 gap-2 no-print">
               <button onclick="downloadCounterQr()" class="touch-btn rounded-2xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold">Download PNG</button>
@@ -447,7 +447,7 @@
 
   </main>
 
-  <!-- Printable Sheet Area for Browser Print Fallback -->
+  <!-- Printable Sheet Area for Browser Print -->
   <div id="printSheetArea"></div>
 
   <!-- Image Crop Modal -->
@@ -533,7 +533,8 @@
     const DEVELOPER_WHATSAPP_NUMBER = "919776016457";
     pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
 
-    const isCustomerQrMode = Boolean(new URLSearchParams(window.location.search).get("shop"));
+    const urlParams = new URLSearchParams(window.location.search);
+    const isCustomerQrMode = Boolean(urlParams.get("shop"));
     let currentShop = JSON.parse(localStorage.getItem("soumya_kiosk_shop") || "null");
     let shopSettings = { phonepe_upi: DEFAULT_UPI_ID, bw_rate: 2, color_rate: 10, legal_extra: 1, double_discount_pct: 10 };
     let jobsCache = [];
@@ -552,6 +553,7 @@
 
     let docState = { fileName: "", pages: 0, valid: false };
     let adminSyncTimer = null;
+    let printerProbeTimer = null;
     let isSyncingJobs = false;
     let deferredInstallPrompt = null;
     let cropperInstance = null;
@@ -905,6 +907,7 @@
       document.getElementById("cfgPhonePeUpi").value = shopSettings.phonepe_upi || DEFAULT_UPI_ID; document.getElementById("cfgBwRate").value = shopSettings.bw_rate;
       document.getElementById("cfgColorRate").value = shopSettings.color_rate; document.getElementById("cfgLegalExtra").value = shopSettings.legal_extra;
       document.getElementById("cfgDoubleDisc").value = shopSettings.double_discount_pct; recalcPrice();
+      if (hasValidAdminSession_()) renderCounterQr();
     }
 
     async function loadSettingsForShop(shopId) {
@@ -933,7 +936,7 @@
       document.getElementById("payModePhonePeBtn").className = isPhonePe ? "touch-btn rounded-2xl border-2 border-indigo-600 bg-indigo-50 text-indigo-800 font-bold text-sm" : "touch-btn rounded-2xl border border-slate-200 text-slate-700 font-bold text-sm";
       document.getElementById("cashPayPanel").classList.toggle("hidden", isPhonePe); document.getElementById("phonePePayPanel").classList.toggle("hidden", !isPhonePe);
       if (isPhonePe) {
-        const upi = shopSettings.phonepe_upi || DEFAULT_UPI_ID; const amount = Number(document.getElementById("totalPrice").textContent) || 0;
+        const upi = urlParams.get("upi") || shopSettings.phonepe_upi || DEFAULT_UPI_ID; const amount = Number(document.getElementById("totalPrice").textContent) || 0;
         const shopId = (document.getElementById("custShopId").value || "SHOP").trim().toUpperCase();
         const upiUrl = `upi://pay?pa=${encodeURIComponent(upi)}&pn=${encodeURIComponent("Soumya Print Kiosk")}&am=${encodeURIComponent(amount)}&cu=INR&tn=${encodeURIComponent(shopId)}`;
         document.getElementById("phonePeUpiLabel").textContent = upi; document.getElementById("phonePeBtnAmt").textContent = amount; document.getElementById("phonePeIntentLink").href = upiUrl;
@@ -952,39 +955,53 @@
     function setOption(group, val) { printOpts[group] = val; const map = { color: ["BW", "COLOR"], paper: ["A4", "LEGAL"], sides: ["SINGLE", "DOUBLE"] }; map[group].forEach(item => { document.getElementById(`opt-${group}-${item}`).className = item === val ? "touch-btn rounded-2xl border-2 border-indigo-600 bg-indigo-50 text-indigo-700 font-bold text-xs" : "touch-btn rounded-2xl border border-slate-200 font-bold text-xs"; }); if (group === "color" && val === "BW") setScanMode("SHARP_BW"); recalcPrice(); }
     function parsePageRange(rangeStr, totalPages) { const clean = (rangeStr || "ALL").trim().toUpperCase(); if (!clean || clean === "ALL") return totalPages; const pages = new Set(); clean.split(",").forEach(part => { const p = part.trim(); if (p.includes("-")) { const [a, b] = p.split("-").map(Number); if (a && b && a <= b) for (let i = Math.max(1, a); i <= Math.min(totalPages, b); i++) pages.add(i); } else { const n = Number(p); if (n >= 1 && n <= totalPages) pages.add(n); } }); return pages.size || totalPages; }
     function recalcPrice() { const copies = Math.max(1, Number(document.getElementById("copiesInput").value) || 1); const effectivePages = docState.pages ? parsePageRange(document.getElementById("pageRangeInput").value, docState.pages) : 0; let rate = printOpts.color === "COLOR" ? shopSettings.color_rate : shopSettings.bw_rate; if (printOpts.paper === "LEGAL") rate += shopSettings.legal_extra; let subtotal = effectivePages * rate * copies; if (printOpts.sides === "DOUBLE") subtotal = Math.ceil(subtotal * (1 - shopSettings.double_discount_pct / 100)); document.getElementById("summaryPages").textContent = effectivePages; document.getElementById("totalPrice").textContent = subtotal; }
-    function startAdminAutoSync() { stopAdminAutoSync(); if (!hasValidAdminSession_()) return; adminSyncTimer = setInterval(() => { if (!document.getElementById("view-admin").classList.contains("hidden")) loadJobs(true); }, 5000); }
-    function stopAdminAutoSync() { if (adminSyncTimer) { clearInterval(adminSyncTimer); adminSyncTimer = null; } }
+
+    function startAdminAutoSync() {
+      stopAdminAutoSync();
+      if (!hasValidAdminSession_()) return;
+      adminSyncTimer = setInterval(() => { if (!document.getElementById("view-admin").classList.contains("hidden")) loadJobs(true); }, 5000);
+      printerProbeTimer = setInterval(() => { if (!document.getElementById("view-admin").classList.contains("hidden") && !agentOnline) detectPcPrinters(false).then(() => renderJobsTable()); }, 10000);
+    }
+    function stopAdminAutoSync() {
+      if (adminSyncTimer) { clearInterval(adminSyncTimer); adminSyncTimer = null; }
+      if (printerProbeTimer) { clearInterval(printerProbeTimer); printerProbeTimer = null; }
+    }
 
     function updatePrinterStatusLine() {
       const el = document.getElementById("printerStatusLine"); if (!el) return;
       if (!agentOnline || !detectedPrinters.length) {
-        el.className = "text-xs font-semibold text-rose-600 mt-1";
-        el.textContent = "Printer status: No printer connected (Local agent offline — Browser Print fallback available)";
+        el.className = "text-xs font-semibold text-amber-700 mt-1";
+        el.textContent = "Printer mode: Browser Print Ready (Direct bridge auto-retrying)";
       } else {
         el.className = "text-xs font-semibold text-emerald-700 mt-1";
-        el.textContent = `Default printer: ${defaultPrinterName} (${detectedPrinters.length} connected via agent)`;
+        el.textContent = `Connected printer: ${defaultPrinterName} (${detectedPrinters.length} auto-detected)`;
       }
     }
 
     async function detectPcPrinters(showToastOnEmpty = false) {
       try {
-        const res = await fetch(`${PRINT_AGENT_URL}/printers`, { cache: "no-store" });
+        const controller = new AbortController();
+        const tid = setTimeout(() => controller.abort(), 1800);
+        const res = await fetch(`${PRINT_AGENT_URL}/printers`, { cache: "no-store", signal: controller.signal });
+        clearTimeout(tid);
         const data = await res.json();
         if (!data.success || !Array.isArray(data.printers) || !data.printers.length) {
           agentOnline = false; detectedPrinters = []; defaultPrinterName = "";
           updatePrinterStatusLine();
-          if (showToastOnEmpty) showAlert("Local agent mein koi printer nahi mila. Browser Print fallback use kar sakte hain.", "error");
+          if (showToastOnEmpty) showAlert("Local bridge mein printer nahi mila; Browser Print mode active hai.", "info");
           return [];
         }
+        const wasOffline = !agentOnline;
         agentOnline = true;
         detectedPrinters = data.printers;
         defaultPrinterName = data.defaultPrinter || data.printers[0].name;
         updatePrinterStatusLine();
+        if (wasOffline && showToastOnEmpty) showAlert(`Printer auto-detect ho gaya: ${defaultPrinterName}`, "success");
         return detectedPrinters;
       } catch (_) {
         agentOnline = false; detectedPrinters = []; defaultPrinterName = "";
         updatePrinterStatusLine();
-        if (showToastOnEmpty) showAlert("127.0.0.1:9188 agent reachable nahi hai. Browser Print fallback ka option active hai.", "error");
+        if (showToastOnEmpty) showAlert("Direct bridge offline hai; Browser Print mode se print chalega.", "info");
         return [];
       }
     }
@@ -1004,7 +1021,7 @@
     function setAuthMode(mode) { const isLogin = mode === "login"; document.getElementById("loginForm").classList.toggle("hidden", !isLogin); document.getElementById("registerForm").classList.toggle("hidden", isLogin); document.getElementById("authModeLogin").className = isLogin ? "flex-1 py-2.5 rounded-xl text-sm font-semibold bg-white shadow-sm" : "flex-1 py-2.5 rounded-xl text-sm font-semibold text-slate-600"; document.getElementById("authModeRegister").className = !isLogin ? "flex-1 py-2.5 rounded-xl text-sm font-semibold bg-white shadow-sm" : "flex-1 py-2.5 rounded-xl text-sm font-semibold text-slate-600"; }
     function renderAdminHeader() { if (!currentShop) return; document.getElementById("adminShopTitle").textContent = `${currentShop.shop_name} (${currentShop.shop_id})`; document.getElementById("adminShopMeta").textContent = `Owner: ${currentShop.owner_name || "N/A"} • Phone: ${currentShop.phone || "N/A"} • Plan: ${currentShop.plan_status} (${currentShop.jobs_used}/${currentShop.job_limit} jobs)`; updatePrinterStatusLine(); }
     function updateShopUI() { const badge = document.getElementById("shopBadge"); const logoutBtn = document.getElementById("logoutBtn"); const adminTab = document.getElementById("tab-admin"); const authTab = document.getElementById("tab-auth"); const upgradeBtn = document.getElementById("headerUpgradeBtn"); const lockBanner = document.getElementById("lockBanner"); if (!hasValidAdminSession_()) { badge.classList.add("hidden"); logoutBtn.classList.add("hidden"); adminTab.classList.add("hidden"); upgradeBtn.classList.add("hidden"); authTab.classList.toggle("hidden", isCustomerQrMode); lockBanner.classList.add("hidden"); syncSubmitButtonState(); return; } badge.classList.remove("hidden"); logoutBtn.classList.remove("hidden"); adminTab.classList.remove("hidden"); upgradeBtn.classList.remove("hidden"); authTab.classList.add("hidden"); document.getElementById("shopIdText").textContent = currentShop.shop_id; document.getElementById("planBadge").textContent = currentShop.plan_status; document.getElementById("trialCounterText").textContent = `${currentShop.jobs_used}/${currentShop.job_limit} jobs`; document.getElementById("custShopId").value = currentShop.shop_id; renderAdminHeader(); const isLocked = (currentShop.plan_status === "TRIAL" && Number(currentShop.jobs_used) >= Number(currentShop.job_limit)) || currentShop.plan_status === "EXPIRED"; lockBanner.classList.toggle("hidden", !isLocked); syncSubmitButtonState(); localStorage.setItem("soumya_kiosk_shop", JSON.stringify(currentShop)); }
-    async function handleRegister(e) { e.preventDefault(); const btn = document.getElementById("registerBtn"); btn.disabled = true; try { const res = await callBackend({ action: "REGISTER_SHOP", shop_name: document.getElementById("regShopName").value.trim(), owner_name: document.getElementById("regOwnerName").value.trim(), phone: document.getElementById("regPhone").value.trim(), password: document.getElementById("regPassword").value }); if (!res.success) return showAlert(res.error || "Registration failed", "error"); currentShop = res.shop; updateShopUI(); showAlert(`Shop registered! ID: ${currentShop.shop_id}`, "success"); switchTab("admin"); } catch (err) { showAlert("Network error: " + err.message, "error"); } finally { btn.disabled = false; } }
+    async function handleRegister(e) { e.preventDefault(); const btn = document.getElementById("registerBtn"); btn.disabled = true; try { const res = await callBackend({ action: "REGISTER_SHOP", shop_name: document.getElementById("regShopName").value.trim(), owner_name: document.getElementById("regOwnerName").value.trim(), phone: document.getElementById("regPhone").value.trim(), password: document.getElementById("regPassword").value }); if (!res.success) return showAlert(res.error || "Registration failed", "error"); currentShop = res.shop; updateShopUI(); showAlert(`Shop registered! ID: ${currentShop.shop_id} — QR ready.`, "success"); switchTab("admin"); } catch (err) { showAlert("Network error: " + err.message, "error"); } finally { btn.disabled = false; } }
     async function handleLogin(e) { e.preventDefault(); const btn = document.getElementById("loginBtn"); btn.disabled = true; try { const res = await callBackend({ action: "LOGIN_SHOP", phone: document.getElementById("loginPhone").value.trim(), password: document.getElementById("loginPassword").value }); if (!res.success) return showAlert(res.error || "Login failed", "error"); currentShop = res.shop; updateShopUI(); showAlert(`Welcome back, ${currentShop.shop_name}!`, "success"); switchTab("admin"); } catch (err) { showAlert("Network error: " + err.message, "error"); } finally { btn.disabled = false; } }
     function logoutShop() { stopAdminAutoSync(); currentShop = null; jobsCache = []; localStorage.removeItem("soumya_kiosk_shop"); updateShopUI(); setAuthMode("login"); switchTab(isCustomerQrMode ? "customer" : "auth"); }
     function openCustomerPortalForShop() { if (!currentShop) return; document.getElementById("custShopId").value = currentShop.shop_id; loadSettingsForShop(currentShop.shop_id); switchTab("customer"); }
@@ -1028,7 +1045,16 @@
       } catch (err) { showAlert("Network error: " + err.message, "error"); syncSubmitButtonState(); } finally { btn.disabled = false; }
     }
 
-    function renderCounterQr() { if (!currentShop) return; const url = `${window.location.origin}${window.location.pathname}?shop=${encodeURIComponent(currentShop.shop_id)}`; document.getElementById("counterQrUrl").textContent = url; const box = document.getElementById("counterQrBox"); box.innerHTML = ""; new QRCode(box, { text: url, width: 180, height: 180 }); }
+    function renderCounterQr() {
+      if (!currentShop) return;
+      const upi = shopSettings.phonepe_upi || DEFAULT_UPI_ID;
+      const url = `${window.location.origin}${window.location.pathname}?shop=${encodeURIComponent(currentShop.shop_id)}&upi=${encodeURIComponent(upi)}`;
+      document.getElementById("counterQrUpiInfo").textContent = `UPI: ${upi}`;
+      document.getElementById("counterQrUrl").textContent = url;
+      const box = document.getElementById("counterQrBox"); box.innerHTML = "";
+      new QRCode(box, { text: url, width: 180, height: 180 });
+    }
+
     function downloadCounterQr() { const canvas = document.querySelector("#counterQrBox canvas"); if (!canvas) return; const a = document.createElement("a"); a.href = canvas.toDataURL("image/png"); a.download = `${currentShop?.shop_id || "kiosk"}-qr.png`; a.click(); }
     function setFilter(filter) { currentFilter = filter; document.querySelectorAll(".filter-btn").forEach(btn => { btn.className = btn.dataset.filter === filter ? "filter-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-900 text-white" : "filter-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700"; }); renderJobsTable(); }
     async function loadJobs(silent = false) { if (!hasValidAdminSession_() || isSyncingJobs) return; isSyncingJobs = true; try { if (!silent) await detectPcPrinters(false); const res = await callBackend({ action: "GET_JOBS", shop_id: currentShop.shop_id, session_token: currentShop.session_token }); if (res.success) { jobsCache = res.jobs || []; updateKPIs(); renderDaywiseHisab(); renderJobsTable(); document.getElementById("liveSyncStatus").textContent = `Live sync: every 5 sec • Last: ${new Date().toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", second: "2-digit" })}`; } } catch (err) { if (!silent) showAlert("Failed to load jobs: " + err.message, "error"); } finally { isSyncingJobs = false; } }
@@ -1040,9 +1066,9 @@
       const tbody = document.getElementById("jobsTableBody");
       if (!rows.length) { tbody.innerHTML = `<tr><td colspan="5" class="py-8 text-center text-slate-400">No print jobs found.</td></tr>`; return; }
       tbody.innerHTML = rows.map(j => {
-        let printerSelect = ""; let activePrinter = j.printer_name || defaultPrinterName || "Browser Print Fallback";
+        let printerSelect = ""; let activePrinter = j.printer_name || defaultPrinterName || "Browser Print";
         if (!agentOnline || !detectedPrinters.length) {
-          printerSelect = `<div class="text-[11px] font-semibold text-amber-700 mt-1">Agent offline — Browser Print fallback</div>`;
+          printerSelect = `<div class="text-[11px] font-semibold text-amber-700 mt-1">Browser Print (Auto-ready)</div>`;
         } else {
           const selected = detectedPrinters.some(p => p.name === j.printer_name) ? j.printer_name : defaultPrinterName;
           activePrinter = selected;
@@ -1055,7 +1081,7 @@
         let actionButtons = (j.status === "PAYMENT_PENDING" || j.status === "PHONEPE_PENDING")
           ? `<button onclick="approveCashWithPrinter('${j.job_id}')" class="px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-semibold">Approve Payment</button><button onclick="changeStatus('${j.job_id}','DISAPPROVED')" class="px-2.5 py-1.5 rounded-lg bg-amber-100 text-amber-800 text-xs font-semibold">Disapprove</button>`
           : j.status === "APPROVED"
-            ? `<button onclick="startPrintJob('${j.job_id}')" class="px-3 py-1.5 rounded-lg bg-indigo-600 text-white text-xs font-semibold">Start Print</button><button onclick="changeStatus('${j.job_id}','DISAPPROVED')" class="px-2.5 py-1.5 rounded-lg bg-amber-100 text-amber-800 text-xs font-semibold">Disapprove</button>`
+            ? `<button onclick="startPrintJob('${j.job_id}')" class="px-3 py-1.5 rounded-lg bg-indigo-600 text-white text-xs font-semibold">Print Now</button><button onclick="changeStatus('${j.job_id}','DISAPPROVED')" class="px-2.5 py-1.5 rounded-lg bg-amber-100 text-amber-800 text-xs font-semibold">Disapprove</button>`
             : j.status === "PRINTING"
               ? `<button onclick="changeStatus('${j.job_id}','COMPLETED')" class="px-3 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-semibold">Complete</button>`
               : `<span class="text-xs text-slate-500 font-semibold">${j.status}</span>`;
@@ -1069,7 +1095,7 @@
     async function approveCashWithPrinter(jobId) {
       const printers = await detectPcPrinters(false);
       const job = jobsCache.find(x => x.job_id === jobId);
-      const chosen = job?.printer_name || defaultPrinterName || printers[0]?.name || "Browser Print Fallback";
+      const chosen = job?.printer_name || defaultPrinterName || printers[0]?.name || "Browser Print";
       await assignPrinter(jobId, chosen);
       await changeStatus(jobId, "APPROVED");
     }
@@ -1079,7 +1105,7 @@
       if (Array.isArray(pagesDataUrls) && pagesDataUrls.length) {
         area.innerHTML = pagesDataUrls.map(src => `<img src="${src}" alt="${jobId}" />`).join("");
       } else {
-        area.innerHTML = `<div style="padding:24px;font-family:sans-serif;"><h2>Print Job: ${jobId}</h2><p>Attach/open the customer's downloaded PDF to print.</p></div>`;
+        area.innerHTML = `<div style="padding:24px;font-family:sans-serif;"><h2>Print Job: ${jobId}</h2><p>Customer file same device par open nahi thi; PDF download karke print karein.</p></div>`;
       }
       window.print();
       setTimeout(() => { area.innerHTML = ""; }, 1200);
@@ -1088,7 +1114,7 @@
     async function startPrintJob(jobId) {
       const printers = await detectPcPrinters(false);
       const job = jobsCache.find(x => x.job_id === jobId);
-      const chosenPrinter = (document.getElementById(`printer-select-${jobId}`)?.value) || job?.printer_name || defaultPrinterName || printers[0]?.name || "Browser Print Fallback";
+      const chosenPrinter = (document.getElementById(`printer-select-${jobId}`)?.value) || job?.printer_name || defaultPrinterName || printers[0]?.name || "Browser Print";
       let cachedPages = [];
       try { cachedPages = JSON.parse(sessionStorage.getItem(`soumya_job_pages_${jobId}`) || "[]"); } catch (_) {}
 
@@ -1115,11 +1141,11 @@
           });
           const pData = await pRes.json();
           if (!pData.success) {
-            setPrintProgress(true, 65, "Agent print failed, opening Browser Print...");
+            setPrintProgress(true, 65, "Opening Browser Print...");
             triggerBrowserPrintFallback_(jobId, cachedPages);
           }
         } catch (_) {
-          setPrintProgress(true, 65, "Agent unreachable, opening Browser Print...");
+          setPrintProgress(true, 65, "Opening Browser Print...");
           triggerBrowserPrintFallback_(jobId, cachedPages);
         }
       } else {
@@ -1141,7 +1167,9 @@
     async function submitPaymentRequest(e) { e.preventDefault(); const shopId = currentShop?.shop_id || document.getElementById("custShopId").value.trim().toUpperCase(); if (!shopId) return showAlert("Shop ID required", "error"); const amount = Number(document.getElementById("payAmount").value); const utrRef = document.getElementById("payUtr").value.trim(); const res = await callBackend({ action: "SUBMIT_PAYMENT_REQUEST", shop_id: shopId, amount, utr_ref: utrRef }); if (!res.success) return showAlert(res.error || "Request failed", "error"); localStorage.setItem(`soumya_last_payment_${shopId}`, JSON.stringify({ payment_id: res.payment_id, amount, utr_ref: utrRef, status: "PENDING_VERIFICATION" })); document.getElementById("payUtr").value = ""; closePaymentModal(); showAlert(`${res.payment_id} (₹${amount}) submitted!`, "success"); if (!res.whatsapp_sent && res.whatsapp_url) window.open(res.whatsapp_url, "_blank", "noopener,noreferrer"); }
 
     (function init() {
-      const qrShop = new URLSearchParams(window.location.search).get("shop");
+      const qrShop = urlParams.get("shop");
+      const qrUpi = urlParams.get("upi");
+      if (qrUpi) shopSettings.phonepe_upi = qrUpi;
       applySettingsToUI(); updateShopUI();
       if (qrShop) { document.getElementById("custShopId").value = qrShop.toUpperCase(); syncCustomerShop(qrShop); switchTab("customer"); }
       else if (hasValidAdminSession_()) { loadSettingsForShop(currentShop.shop_id); switchTab("admin"); }
